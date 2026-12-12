@@ -20,7 +20,7 @@ RAMFORGE is a lightweight Android utility for device-wide RAM monitoring, instal
 ## Important technical notes
 - RAM readings are device-wide estimates from Android's ActivityManager.MemoryInfo. The 4 GB marketing capacity and memory reported by Android may differ because some memory is reserved.
 - Per-app RAM attribution is not reliably available to ordinary apps on every Android version.
-- The app list uses Android package visibility permission.
+- The complete installed-app analyzer uses `QUERY_ALL_PACKAGES` so it can list user and system apps. This permission is needed for the core all-app inventory; distribution through Google Play would be subject to its package-visibility policy.
 - Smart App Review requires the user to enable Android Usage Access manually. Usage records can be incomplete; low usage is not proof an app is unnecessary.
 - Storage review opens Android Settings. RAMFORGE does not bulk-delete cache or app data.
 - Shizuku is currently used for connection and permission status only. Direct package disable/enable is not included in this build.
