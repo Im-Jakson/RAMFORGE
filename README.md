@@ -39,7 +39,7 @@ GitHub Actions builds a debug APK on pushes to `main` and on manual workflow dis
 
 Artifact name: `RAMFORGE-debug-v1.5.0`.
 
-## Requirements
+## Testing\nSee [TESTING.md](TESTING.md) for installation, feature checks, optional Usage Access testing, and safety expectations.\n\n## Requirements
 - Android 8.0+ (API 26+)
 - JDK 17 for building
 - Shizuku is optional
