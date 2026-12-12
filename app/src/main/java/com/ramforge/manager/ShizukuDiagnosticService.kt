@@ -1,13 +1,9 @@
 package com.ramforge.manager
 
 import android.os.Process
-import androidx.annotation.Keep
 import java.util.concurrent.TimeUnit
 
-class ShizukuDiagnosticService : IRamforgeService.Stub() {
-
-    @Keep
-    constructor()
+class ShizukuDiagnosticService() : IRamforgeService.Stub() {
 
     override fun getMemoryReport(): String {
         return try {
