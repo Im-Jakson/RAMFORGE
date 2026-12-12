@@ -500,11 +500,11 @@ class MainActivity : Activity() {
         currentPage = "RAM"
         content.removeAllViews()
         refreshNav()
-        heading("RAM monitor", "Live device-wide memory status")
+        heading(tr("Monitor RAM", "RAM monitor"), tr("Status memori perangkat secara langsung", "Live device-wide memory status"))
         val m = readMemory()
         val pct = percent(m.availMem, m.totalMem)
         val card = glassCard()
-        card.addView(label("AVAILABLE MEMORY"))
+        card.addView(label(tr("MEMORI TERSEDIA", "AVAILABLE MEMORY")))
         ramValue = valueText("$pct%")
         card.addView(ramValue)
         ramProgress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
@@ -520,7 +520,7 @@ class MainActivity : Activity() {
         panel("USED MEMORY (EST.)", formatBytes((m.totalMem - m.availMem).coerceAtLeast(0)), "Calculated from Android's device-wide memory information.")
         val s = ramStatus(pct)
         panel(s.first, s.second, "Green ≥40% · Yellow 20–39% · Red below 20%", s.third)
-        action("Refresh now", "Update the RAM reading immediately") { updateRamCards() }
+        action(tr("Perbarui sekarang", "Refresh now"), tr("Perbarui pembacaan RAM saat ini", "Update the RAM reading immediately")) { updateRamCards() }
         note("The phone's marketed 4 GB and Android's reported usable memory may differ because hardware and system memory are reserved.")
     }
 
@@ -543,6 +543,8 @@ class MainActivity : Activity() {
         refreshNav()
         heading(tr("Analisis aplikasi", "Application analyzer"), tr("Cari aplikasi dan periksa sebelum mengubahnya", "Find apps and inspect before changing them"))
         action(tr("Tinjauan aplikasi jarang digunakan", "Unused app review"), tr("Temukan aplikasi yang hampir tidak pernah dibuka", "Find apps that are rarely opened")) { appFilter = "UNUSED"; renderApps() }
+        action(tr("Aplikasi inti perangkat", "Essential device components"), tr("Kenali komponen Android penting yang terpasang", "Identify important installed Android components")) { renderCoreApps() }
+        action(tr("Lihat penggunaan RAM proses", "View process RAM usage"), tr("Perkiraan PSS melalui Shizuku (opsional)", "PSS estimates through optional Shizuku access")) { renderShizuku() }
         val search = EditText(this).apply {
             hint = tr("Cari nama aplikasi atau package...", "Search app name or package...")
             setSingleLine(true)
@@ -568,7 +570,7 @@ class MainActivity : Activity() {
         }
         content.addView(filters, bottomMargin())
         val sortRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        listOf("NAME" to "A–Z", "MOST" to "Most used", "LEAST" to "Least used").forEach { (key, title) ->
+        listOf("NAME" to "A–Z", "MOST" to tr("Sering dipakai", "Most used"), "LEAST" to tr("Jarang dipakai", "Least used")).forEach { (key, title) ->
             val sortButton = TextView(this).apply {
                 text = title
                 gravity = Gravity.CENTER
@@ -670,7 +672,7 @@ class MainActivity : Activity() {
                     setPadding(0, dp(3), 0, 0)
                 })
                 appInfo.addView(TextView(this).apply {
-                    text = (if (system) "SYSTEM APP" else "USER APP") + usageLabel
+                    text = tr(if (system) "APLIKASI SISTEM" else "APLIKASI PENGGUNA", if (system) "SYSTEM APP" else "USER APP") + usageLabel
                     textSize = 9f
                     setTextColor(if (system) Color.rgb(235,190,90) else accent)
                     setPadding(0, dp(3), 0, 0)
@@ -686,9 +688,57 @@ class MainActivity : Activity() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { appQuery = s?.toString().orEmpty(); populate(appQuery) }
             override fun afterTextChanged(s: Editable?) {}
         })
-        note("Tap an app to open Android App Info. SYSTEM is a package category, not a recommendation to disable it. Avoid unfamiliar packages and core phone services.")
+        note(tr("Ketuk aplikasi untuk membuka Info Aplikasi Android. Kategori SISTEM bukan rekomendasi untuk menonaktifkannya. Hindari mengubah paket yang tidak dikenal dan layanan inti perangkat.", "Tap an app to open Android App Info. SYSTEM is a package category, not a recommendation to disable it. Avoid unfamiliar packages and core phone services."))
     }
 
+
+    private fun renderCoreApps() {
+        currentPage = "Apps"
+        content.removeAllViews()
+        refreshNav()
+        heading(tr("Komponen inti perangkat", "Essential device components"), tr("Paket Android penting yang dikenali pada perangkat", "Recognized important Android packages installed on this device"))
+        note(tr("Daftar ini membantu mengenali komponen umum Android. Daftar tidak mencakup seluruh layanan khusus produsen. Jangan nonaktifkan atau hapus komponen sistem jika tidak memahami fungsinya.", "This list helps identify common Android components. It does not include every manufacturer-specific service. Do not disable or remove system components unless you understand their role."))
+        val core = linkedMapOf(
+            "com.android.systemui" to tr("Antarmuka sistem", "System UI"),
+            "com.android.settings" to tr("Pengaturan perangkat", "Device Settings"),
+            "com.android.permissioncontroller" to tr("Pengelola izin", "Permission Controller"),
+            "com.google.android.permissioncontroller" to tr("Pengelola izin Google", "Google Permission Controller"),
+            "com.android.packageinstaller" to tr("Pemasang paket", "Package Installer"),
+            "com.google.android.packageinstaller" to tr("Pemasang paket Google", "Google Package Installer"),
+            "com.android.phone" to tr("Layanan telepon", "Phone services"),
+            "com.android.server.telecom" to tr("Pengelola panggilan", "Telecom services"),
+            "com.android.providers.settings" to tr("Penyedia pengaturan", "Settings Provider"),
+            "com.android.providers.media" to tr("Penyedia media", "Media Provider"),
+            "com.android.providers.downloads" to tr("Pengelola unduhan", "Download Provider"),
+            "com.android.providers.contacts" to tr("Penyedia kontak", "Contacts Provider"),
+            "com.android.providers.telephony" to tr("Penyedia telepon dan SMS", "Telephony Provider")
+        )
+        val installed = packageManager.getInstalledApplications(0).associateBy { it.packageName }
+        val matches = core.filterKeys { installed.containsKey(it) }
+        panel(tr("KOMPONEN DIKENALI", "RECOGNIZED COMPONENTS"), matches.size.toString(), tr("Ditemukan pada daftar paket perangkat ini.", "Found in this device's installed package inventory."))
+        matches.forEach { (pkg, description) ->
+            val app = installed[pkg] ?: return@forEach
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(12), dp(11), dp(12), dp(11))
+                background = rounded(glass, 16)
+                setOnClickListener { launchSafely(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg")), tr("Info aplikasi tidak dapat dibuka.", "App Info could not be opened.")) }
+            }
+            val icon = ImageView(this).apply {
+                try { setImageDrawable(packageManager.getApplicationIcon(app)) } catch (_: Exception) { setImageResource(android.R.drawable.sym_def_app_icon) }
+            }
+            row.addView(icon, LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginEnd = dp(10) })
+            val labels = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            labels.addView(TextView(this).apply { text = description; textSize = 13f; typeface = Typeface.DEFAULT_BOLD; setTextColor(white) })
+            labels.addView(detailText(pkg))
+            labels.addView(detailText(tr("Komponen sistem · periksa saja", "System component · review only")))
+            row.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
+            content.addView(row, bottomMargin(7))
+        }
+        if (matches.isEmpty()) panel(tr("TIDAK DITEMUKAN", "NOT FOUND"), tr("Tidak ada paket umum yang cocok", "No common package matched"), tr("Produsen dapat memakai nama paket berbeda untuk komponen perangkat.", "Manufacturers may use different package names for device components."))
+        action(tr("Kembali ke analisis aplikasi", "Back to application analyzer"), tr("Buka daftar aplikasi lengkap", "Open the full app inventory")) { renderApps() }
+    }
 
     @Suppress("DEPRECATION")
     private fun hasUsageAccess(): Boolean {
@@ -792,7 +842,7 @@ class MainActivity : Activity() {
         currentPage = "Storage"
         content.removeAllViews()
         refreshNav()
-        heading("Storage manager", "Review storage without risking personal files")
+        heading(tr("Pengelola penyimpanan", "Storage manager"), tr("Periksa penyimpanan tanpa membahayakan file pribadi", "Review storage without risking personal files"))
         val stat = StatFs(Environment.getDataDirectory().path)
         val total = stat.totalBytes
         val free = stat.availableBytes
@@ -984,12 +1034,12 @@ class MainActivity : Activity() {
         currentPage = "More"
         content.removeAllViews()
         refreshNav()
-        heading("README · Quick guide", "Feature overview and safe usage")
-        panel("01 · RAM monitor", "Live availability", "Green: 40% or more available. Yellow: 20–39%. Red: below 20%.")
-        panel("02 · App analyzer", "Search and filter", "Find installed apps by name or package and open Android App Info.")
-        panel("03 · Storage manager", "Review cache and data", "Cache is temporary. Clearing app data may erase personal information.")
+        heading(tr("README · Panduan singkat", "README · Quick guide"), tr("Ringkasan fitur dan penggunaan yang aman", "Feature overview and safe usage"))
+        panel("01 · " + tr("Monitor RAM", "RAM monitor"), tr("Ketersediaan langsung", "Live availability"), tr("Hijau: tersedia 40% atau lebih. Kuning: 20–39%. Merah: di bawah 20%.", "Green: 40% or more available. Yellow: 20–39%. Red: below 20%."))
+        panel("02 · " + tr("Analisis aplikasi", "App analyzer"), tr("Pencarian dan filter", "Search and filter"), tr("Cari aplikasi terpasang berdasarkan nama atau paket, lalu buka Info Aplikasi Android.", "Find installed apps by name or package and open Android App Info."))
+        panel("03 · " + tr("Penyimpanan", "Storage manager"), tr("Periksa cache dan data", "Review cache and data"), tr("Cache bersifat sementara. Menghapus data aplikasi dapat menghilangkan informasi pribadi.", "Cache is temporary. Clearing app data may erase personal information."))
         panel("04 · Smart App Review", "Optional Usage Access", "Shows user-installed launchable apps with under one minute of recorded foreground use over seven days. Review manually.")
-        panel("05 · Shizuku", "Optional advanced access", "Start Shizuku separately, then authorize RAMFORGE if you choose.")
+        panel("05 · Shizuku", tr("Akses lanjutan opsional", "Optional advanced access"), tr("Jalankan Shizuku secara terpisah, lalu beri izin kepada RAMFORGE jika kamu memilihnya.", "Start Shizuku separately, then authorize RAMFORGE if you choose."))
         panel("Safety notice", "No aggressive RAM booster", "Android controls memory reclamation. Disabling essential packages can break device functions.")
     }
 
