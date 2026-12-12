@@ -1,6 +1,17 @@
 # RAMFORGE Development Roadmap
 
-## Verified baseline — v1.5.0\n- [x] v1.4.0 and v1.5.0 debug builds completed successfully; v1.5.0 artifact confirmed.\n- [x] App analyzer sorting, usage time, counts, and refresh.\n\n## v1.5.1 — Android 15 and QA hardening\n- [x] Apply system-bar insets for edge-to-edge Android 15 layouts.\n- [x] Add safe fallbacks for Android Settings intents.\n- [x] Run Android Lint in CI and upload its report.\n- [x] Add a manual APK test guide.\n- [ ] Verify clean v1.5.1 build, APK, and lint report.\n\n## Historical baseline — v1.4.0
+## Verified baseline — v1.5.0
+- [x] v1.4.0 and v1.5.0 debug builds completed successfully; v1.5.0 artifact confirmed.
+- [x] App analyzer sorting, usage time, counts, and refresh.
+
+## v1.5.1 — Android 15 and QA hardening
+- [x] Apply system-bar insets for edge-to-edge Android 15 layouts.
+- [x] Add safe fallbacks for Android Settings intents.
+- [x] Run Android Lint in CI and upload its report.
+- [x] Add a manual APK test guide.
+- [ ] Verify clean v1.5.1 build, APK, and lint report.
+
+## Historical baseline — v1.4.0
 - [x] Live device-wide RAM monitor and availability status.
 - [x] Installed application analyzer with search by app/package.
 - [x] All / User / System application filters.
