@@ -6,6 +6,9 @@ import android.app.AppOpsManager
 import android.app.usage.UsageStatsManager
 import android.app.usage.UsageStats
 import android.content.Intent
+import android.content.ComponentName
+import android.content.ServiceConnection
+import android.os.IBinder
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -60,6 +63,39 @@ class MainActivity : Activity() {
     private var usageCacheLoaded = false
     private var selectedTreeUri: Uri? = null
     private var fileScanRunning = false
+    private var shizukuReport = ""
+    private var shizukuBindingRequested = false
+    private val shizukuServiceArgs by lazy {
+        Shizuku.UserServiceArgs(ComponentName(this, ShizukuDiagnosticService::class.java))
+            .daemon(false)
+            .processNameSuffix("ramdiag")
+            .version(BuildConfig.VERSION_CODE)
+    }
+    private val shizukuServiceConnection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName, service: IBinder) {
+            val remote = IRamforgeService.Stub.asInterface(service)
+            Thread {
+                val report = try {
+                    remote.getMemoryReport()
+                } catch (error: Exception) {
+                    "Diagnostik gagal: ${error.message ?: "unknown error"}"
+                }
+                handler.post {
+                    shizukuReport = report
+                    if (shizukuBindingRequested) {
+                        try { Shizuku.unbindUserService(shizukuServiceArgs, shizukuServiceConnection, true) } catch (_: Exception) {}
+                        shizukuBindingRequested = false
+                    }
+                    if (currentPage == "More") renderShizuku()
+                }
+            }.start()
+        }
+
+        override fun onServiceDisconnected(name: ComponentName) {
+            shizukuBindingRequested = false
+            if (currentPage == "More") toast(tr("Layanan diagnostik terputus.", "Diagnostic service disconnected."))
+        }
+    }
     private data class ScannedFile(val name: String, val size: Long, val modified: Long, val location: String)
     private val refreshRam = object : Runnable {
         override fun run() {
@@ -140,6 +176,10 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         handler.removeCallbacks(refreshRam)
         Shizuku.removeRequestPermissionResultListener(permissionListener)
+        if (shizukuBindingRequested) {
+            try { Shizuku.unbindUserService(shizukuServiceArgs, shizukuServiceConnection, true) } catch (_: Exception) {}
+            shizukuBindingRequested = false
+        }
         super.onDestroy()
     }
 
@@ -663,17 +703,45 @@ class MainActivity : Activity() {
         currentPage = "More"
         content.removeAllViews()
         refreshNav()
-        heading("Shizuku integration", "Permission and service status")
+        heading(tr("Diagnostik Shizuku", "Shizuku diagnostics"), tr("Pemeriksaan sistem hanya-baca", "Read-only system inspection"))
         val running = try { Shizuku.pingBinder() } catch (_: Exception) { false }
         val granted = try { running && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED } catch (_: Exception) { false }
-        panel("SERVICE", if (running) "CONNECTED" else "NOT RUNNING", "Start Shizuku from its own app, then return here.", if (running) Color.rgb(55,195,130) else Color.rgb(235,190,60))
-        panel("AUTHORIZATION", if (granted) "GRANTED" else "NOT GRANTED", "RAMFORGE requests access only after you choose the authorization action.", if (granted) Color.rgb(55,195,130) else Color.rgb(235,190,60))
-        if (running && !granted) action("Authorize RAMFORGE", "Request Shizuku permission") { Shizuku.requestPermission(4201) }
-        action("Open Shizuku", "Launch the Shizuku app") {
+        val uid = try { if (running) Shizuku.getUid() else -1 } catch (_: Exception) { -1 }
+        panel(tr("STATUS LAYANAN", "SERVICE STATUS"), if (running) tr("TERHUBUNG", "CONNECTED") else tr("BELUM AKTIF", "NOT RUNNING"), tr("Jalankan Shizuku dari aplikasinya terlebih dahulu.", "Start Shizuku from its own app first."), if (running) Color.rgb(55,195,130) else Color.rgb(235,190,60))
+        panel(tr("IZIN RAMFORGE", "RAMFORGE PERMISSION"), if (granted) tr("DIIZINKAN", "GRANTED") else tr("BELUM DIIZINKAN", "NOT GRANTED"), tr("Izin hanya diminta setelah kamu memilih tombol otorisasi.", "Permission is requested only after you choose to authorize."), if (granted) Color.rgb(55,195,130) else Color.rgb(235,190,60))
+        if (running) panel(tr("JENIS AKSES", "ACCESS IDENTITY"), when (uid) { 0 -> "Root (UID 0)"; 2000 -> "ADB / Shell (UID 2000)"; else -> if (uid >= 0) "UID $uid" else tr("Tidak diketahui", "Unknown") }, tr("Akses bergantung pada cara Shizuku dijalankan.", "Access depends on how Shizuku was started."))
+        if (running && !granted) action(tr("Izinkan RAMFORGE", "Authorize RAMFORGE"), tr("Minta izin diagnostik Shizuku", "Request Shizuku diagnostic permission")) { Shizuku.requestPermission(4201) }
+        if (running && granted) action(tr("Jalankan diagnostik memori", "Run memory diagnostics"), tr("Baca ringkasan memori proses melalui dumpsys", "Read process memory summary through dumpsys")) { startShizukuDiagnostics() }
+        action(tr("Buka aplikasi Shizuku", "Open Shizuku app"), tr("Kelola status layanan Shizuku", "Manage Shizuku service status")) {
             val launch = packageManager.getLaunchIntentForPackage("moe.shizuku.privileged.api")
-            if (launch != null) startActivity(launch) else toast("Shizuku is not installed.")
+            if (launch != null) launchSafely(launch, tr("Tidak dapat membuka Shizuku.", "Could not open Shizuku.")) else toast(tr("Shizuku belum terpasang.", "Shizuku is not installed."))
         }
-        panel("Protected operations", "Not enabled in this build", "Package disable/enable requires additional safeguards and testing. This version will not silently change system packages.")
+        if (shizukuReport.isNotBlank()) {
+            panel(tr("LAPORAN DIAGNOSTIK", "DIAGNOSTIC REPORT"), tr("Keluaran sistem (hanya-baca)", "System output (read-only)"), tr("Data dari dumpsys meminfo. Tidak ada pengaturan yang diubah.", "Data from dumpsys meminfo. No settings were changed."))
+            note(shizukuReport)
+        }
+        panel(tr("BATASAN", "LIMITATIONS"), tr("Tidak mengubah aplikasi", "No app modifications"), tr("Fitur ini hanya membaca ringkasan memori. RAMFORGE tidak menonaktifkan, menghentikan, atau menghapus aplikasi.", "This feature only reads memory summaries. RAMFORGE does not disable, stop, or remove apps."))
+    }
+
+    private fun startShizukuDiagnostics() {
+        val running = try { Shizuku.pingBinder() } catch (_: Exception) { false }
+        val granted = try { running && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED } catch (_: Exception) { false }
+        if (!running || !granted) {
+            toast(tr("Aktifkan Shizuku dan izinkan RAMFORGE terlebih dahulu.", "Start Shizuku and authorize RAMFORGE first."))
+            return
+        }
+        if (shizukuBindingRequested) {
+            toast(tr("Diagnostik sedang berjalan.", "Diagnostics are already running."))
+            return
+        }
+        try {
+            shizukuBindingRequested = true
+            Shizuku.bindUserService(shizukuServiceArgs, shizukuServiceConnection)
+            toast(tr("Menghubungkan layanan diagnostik...", "Connecting diagnostic service..."))
+        } catch (error: Exception) {
+            shizukuBindingRequested = false
+            toast(tr("Gagal menjalankan diagnostik: ", "Could not start diagnostics: ") + (error.message ?: "unknown error"))
+        }
     }
 
     private fun renderMore() {
