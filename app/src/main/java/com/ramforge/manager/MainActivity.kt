@@ -756,17 +756,17 @@ class MainActivity : Activity() {
         content.removeAllViews()
         refreshNav()
         heading(tr("Tinjauan aplikasi", "Smart App Review"), tr("Saran berdasarkan penggunaan · 7 hari terakhir", "Usage-based suggestions · last 7 days"))
-        note("This is a review assistant, not a RAM cleaner. Low recorded use does not mean an app is unnecessary. Do not remove apps you do not recognize.")
+        note(tr("Fitur ini membantu meninjau aplikasi, bukan membersihkan RAM. Penggunaan tercatat rendah tidak berarti aplikasi tidak diperlukan. Jangan hapus aplikasi yang tidak kamu kenali.", "This is a review assistant, not a RAM cleaner. Low recorded use does not mean an app is unnecessary. Do not remove apps you do not recognize."))
         if (!hasUsageAccess()) {
-            panel("USAGE ACCESS", "NOT ENABLED", "Android requires a separate permission so RAMFORGE can read approximate app foreground-time totals. This data stays on your device.", Color.rgb(235,190,60))
-            action("Open Usage Access settings", "Enable RAMFORGE only if you want usage-based suggestions") {
+            panel(tr("AKSES PENGGUNAAN", "USAGE ACCESS"), tr("BELUM DIAKTIFKAN", "NOT ENABLED"), tr("Android memerlukan izin terpisah agar RAMFORGE dapat membaca perkiraan durasi aplikasi berada di layar. Data tetap di perangkatmu.", "Android requires a separate permission so RAMFORGE can read approximate app foreground-time totals. This data stays on your device."), Color.rgb(235,190,60))
+            action(tr("Buka pengaturan Akses Penggunaan", "Open Usage Access settings"), tr("Izinkan RAMFORGE hanya jika kamu menginginkan saran berdasarkan penggunaan", "Enable RAMFORGE only if you want usage-based suggestions")) {
                 try {
                     startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
                 } catch (_: Exception) {
                     toast("Usage Access settings are unavailable on this device.")
                 }
             }
-            action("Check permission again", "Refresh after returning from Android Settings") { renderSmartReview() }
+            action(tr("Periksa izin kembali", "Check permission again"), tr("Perbarui setelah kembali dari Pengaturan Android", "Refresh after returning from Android Settings")) { renderSmartReview() }
             return
         }
 
@@ -794,9 +794,9 @@ class MainActivity : Activity() {
             emptyList()
         }
 
-        panel("REVIEW CANDIDATES", candidates.size.toString(), "User-installed launchable apps with under 1 minute of recorded foreground use in the last 7 days.")
+        panel(tr("APLIKASI UNTUK DITINJAU", "REVIEW CANDIDATES"), candidates.size.toString(), tr("Aplikasi pengguna yang dapat dibuka dengan penggunaan layar tercatat kurang dari 1 menit dalam 7 hari terakhir.", "User-installed launchable apps with under 1 minute of recorded foreground use in the last 7 days."))
         if (candidates.isEmpty()) {
-            panel("NO MATCHES", "Nothing to flag", "No matching app usage records were found. This does not prove every app is frequently used or required.")
+            panel(tr("TIDAK ADA TEMUAN", "NO MATCHES"), tr("Tidak ada aplikasi yang perlu ditandai", "Nothing to flag"), tr("Tidak ditemukan catatan penggunaan yang cocok. Ini tidak membuktikan semua aplikasi sering dipakai atau diperlukan.", "No matching app usage records were found. This does not prove every app is frequently used or required."))
         }
         candidates.forEach { (app, time) ->
             val name = pm.getApplicationLabel(app).toString()
@@ -822,7 +822,7 @@ class MainActivity : Activity() {
             appInfo.addView(detailText("${app.packageName} · recorded use: ${minutes} min / 7 days"))
             row.addView(appInfo, LinearLayout.LayoutParams(0, -2, 1f))
             val inspect = TextView(this).apply {
-                text = "Review in Android App Info  ›"
+                text = tr("Periksa di Info Aplikasi Android  ›", "Review in Android App Info  ›")
                 textSize = 11f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(accent)
@@ -834,8 +834,8 @@ class MainActivity : Activity() {
             row.addView(inspect)
             content.addView(row, bottomMargin(7))
         }
-        action("Refresh usage report", "Re-read the last 7 days of Android usage data") { renderSmartReview() }
-        note("Limits: usage totals are approximate, depend on Android's usage records, and may reset or omit apps. This build never disables, force-stops, or uninstalls apps.")
+        action(tr("Perbarui laporan penggunaan", "Refresh usage report"), tr("Baca ulang data penggunaan Android selama 7 hari terakhir", "Re-read the last 7 days of Android usage data")) { renderSmartReview() }
+        note(tr("Batasan: durasi penggunaan hanya perkiraan, bergantung pada catatan Android, dan dapat direset atau tidak mencakup aplikasi tertentu. Versi ini tidak menonaktifkan, menghentikan paksa, atau menghapus aplikasi.", "Limits: usage totals are approximate, depend on Android's usage records, and may reset or omit apps. This build never disables, force-stops, or uninstalls apps."))
     }
 
     private fun renderStorage() {
@@ -1024,8 +1024,8 @@ class MainActivity : Activity() {
         refreshNav()
         heading(tr("Lainnya", "More"), tr("Informasi aplikasi dan bantuan", "Project information and help"))
         panel("DEVICE", android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL, "Android " + android.os.Build.VERSION.RELEASE + " · API " + android.os.Build.VERSION.SDK_INT)
-        action("Shizuku manager", "Connection and authorization") { renderShizuku() }
-        action("README & quick guide", "Learn the features and safe usage") { renderGuide() }
+        action(tr("Diagnostik Shizuku", "Shizuku diagnostics"), tr("Status koneksi, izin, dan laporan memori", "Connection, permission, and memory report")) { renderShizuku() }
+        action(tr("Panduan penggunaan", "README & quick guide"), tr("Pelajari fitur dan cara penggunaan yang aman", "Learn the features and safe usage")) { renderGuide() }
         panel("RAMFORGE", "Android System Manager", "Version 1.6.0 · Built for lightweight device monitoring.")
         action(tr("Bahasa / Language", "Language / Bahasa"), tr("Pilih bahasa tampilan aplikasi", "Choose the app display language")) { toggleLanguage() }
     }
