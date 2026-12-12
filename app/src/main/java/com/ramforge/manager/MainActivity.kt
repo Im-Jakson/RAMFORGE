@@ -72,13 +72,13 @@ class MainActivity : Activity() {
     private var homeRamAvailable: TextView? = null
     private var shizukuReport = ""
     private var shizukuBindingRequested = false
-    private val shizukuServiceArgs by lazy {
+    private val shizukuServiceArgs: Shizuku.UserServiceArgs by lazy {
         Shizuku.UserServiceArgs(ComponentName(this, ShizukuDiagnosticService::class.java))
             .daemon(false)
             .processNameSuffix("ramdiag")
             .version(BuildConfig.VERSION_CODE)
     }
-    private val shizukuServiceConnection = object : ServiceConnection {
+    private val shizukuServiceConnection: ServiceConnection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName, service: IBinder) {
             val remote = IRamforgeService.Stub.asInterface(service)
             Thread {
