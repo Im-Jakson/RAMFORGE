@@ -12,6 +12,10 @@ import android.os.IBinder
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.content.Context
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
@@ -63,6 +67,9 @@ class MainActivity : Activity() {
     private var usageCacheLoaded = false
     private var selectedTreeUri: Uri? = null
     private var fileScanRunning = false
+    private var homeRamGauge: RamRing? = null
+    private var homeRamUsed: TextView? = null
+    private var homeRamAvailable: TextView? = null
     private var shizukuReport = ""
     private var shizukuBindingRequested = false
     private val shizukuServiceArgs by lazy {
@@ -247,32 +254,246 @@ class MainActivity : Activity() {
         currentPage = "Home"
         content.removeAllViews()
         refreshNav()
-        heading("Device overview", "Live device memory and system tools")
-        val m = readMemory()
-        val pct = percent(m.availMem, m.totalMem)
-        val card = glassCard()
-        card.addView(label("RAM AVAILABILITY"))
-        ramValue = valueText("$pct%")
-        card.addView(ramValue)
-        ramProgress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-            max = 100
-            progress = pct
-            progressTintList = android.content.res.ColorStateList.valueOf(statusColor(pct))
-            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(Color.argb(100, 255, 255, 255))
-        }
-        card.addView(ramProgress, LinearLayout.LayoutParams(-1, dp(7)).apply { topMargin = dp(10) })
-        ramDetail = detailText("${formatBytes(m.availMem)} available of ${formatBytes(m.totalMem)} total")
-        card.addView(ramDetail)
-        content.addView(card, bottomMargin())
+        val memory = readMemory()
+        val availablePct = percent(memory.availMem, memory.totalMem)
+        homeRamGauge = null
+        homeRamUsed = null
+        homeRamAvailable = null
 
-        val status = ramStatus(pct)
-        panel(status.first, status.second, "Status is based on available RAM, refreshed every 2.5 seconds.", status.third)
-        heading("Quick tools", "Manage what matters")
-        action("Application analyzer", "Search installed apps and inspect their system/user labels") { renderApps() }
-        action("Smart app review", "Find launchable user apps with very low recorded use in 7 days") { renderSmartReview() }
-        action("Storage manager", "Review device storage and app data safely") { renderStorage() }
-        action("Shizuku integration", "Check service connection and authorization") { renderShizuku() }
-        note("RAMFORGE does not force-stop every background app. Android already manages memory; indiscriminate cleanup can cause reloads and extra battery use.")
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(4), 0, dp(15))
+        }
+        val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        brand.addView(TextView(this).apply {
+            text = "▣  RAMFORGE"
+            textSize = 25f
+            typeface = Typeface.DEFAULT_BOLD
+            letterSpacing = .02f
+            setTextColor(white)
+        })
+        brand.addView(TextView(this).apply {
+            text = tr("Android System Manager", "Android System Manager")
+            textSize = 11f
+            setTextColor(Color.LTGRAY)
+        })
+        header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
+        val settings = TextView(this).apply {
+            text = "⚙"
+            textSize = 22f
+            gravity = Gravity.CENTER
+            setTextColor(white)
+            background = rounded(glassSoft, 30)
+            setOnClickListener { renderMore() }
+        }
+        header.addView(settings, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(8) })
+        val info = TextView(this).apply {
+            text = "ⓘ"
+            textSize = 22f
+            gravity = Gravity.CENTER
+            setTextColor(white)
+            background = rounded(glassSoft, 30)
+            setOnClickListener { renderGuide() }
+        }
+        header.addView(info, LinearLayout.LayoutParams(dp(48), dp(48)))
+        content.addView(header)
+
+        val welcome = glassCard()
+        welcome.orientation = LinearLayout.HORIZONTAL
+        welcome.gravity = Gravity.CENTER_VERTICAL
+        welcome.addView(TextView(this).apply {
+            text = "✦"
+            textSize = 29f
+            setTextColor(accent)
+            setPadding(0, 0, dp(12), 0)
+        })
+        val welcomeText = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        welcomeText.addView(TextView(this).apply {
+            text = tr("Selamat datang di RAMFORGE!", "Welcome to RAMFORGE!")
+            textSize = 15f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(white)
+        })
+        welcomeText.addView(detailText(tr("Pantau memori, aplikasi, dan penyimpanan perangkat dengan informasi yang jelas.", "Monitor memory, apps, and storage with clear device information.")))
+        welcome.addView(welcomeText, LinearLayout.LayoutParams(0, -2, 1f))
+        content.addView(welcome, bottomMargin(14))
+
+        val ramCard = glassCard()
+        ramCard.addView(label(tr("STATUS RAM", "RAM STATUS")))
+        val ramRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(10), 0, dp(6))
+        }
+        val gauge = RamRing(this, availablePct)
+        homeRamGauge = gauge
+        ramRow.addView(gauge, LinearLayout.LayoutParams(dp(142), dp(142)).apply { marginEnd = dp(16) })
+        val ramStats = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        ramStats.addView(TextView(this).apply {
+            text = tr("Terpakai", "Used")
+            textSize = 11f
+            setTextColor(Color.LTGRAY)
+        })
+        homeRamUsed = TextView(this).apply {
+            text = formatBytes((memory.totalMem - memory.availMem).coerceAtLeast(0L))
+            textSize = 17f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(white)
+            setPadding(0, dp(2), 0, dp(9))
+        }
+        ramStats.addView(homeRamUsed)
+        ramStats.addView(TextView(this).apply {
+            text = tr("Tersedia", "Available")
+            textSize = 11f
+            setTextColor(Color.LTGRAY)
+        })
+        homeRamAvailable = TextView(this).apply {
+            text = formatBytes(memory.availMem)
+            textSize = 17f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(white)
+            setPadding(0, dp(2), 0, dp(9))
+        }
+        ramStats.addView(homeRamAvailable)
+        ramStats.addView(TextView(this).apply {
+            text = tr("Total terdeteksi", "Detected total")
+            textSize = 11f
+            setTextColor(Color.LTGRAY)
+        })
+        ramStats.addView(TextView(this).apply {
+            text = formatBytes(memory.totalMem)
+            textSize = 17f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(white)
+            setPadding(0, dp(2), 0, 0)
+        })
+        ramRow.addView(ramStats, LinearLayout.LayoutParams(0, -2, 1f))
+        ramCard.addView(ramRow)
+        val status = ramStatus(availablePct)
+        val statusRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = rounded(Color.argb(95, status.third shr 16 and 255, status.third shr 8 and 255, status.third and 255), 18)
+        }
+        statusRow.addView(TextView(this).apply {
+            text = "●"
+            textSize = 18f
+            setTextColor(status.third)
+            setPadding(0, 0, dp(9), 0)
+        })
+        val statusText = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        statusText.addView(TextView(this).apply {
+            text = when {
+                availablePct >= 40 -> tr("Sangat lega", "Very comfortable")
+                availablePct >= 20 -> tr("Cukup", "Moderate")
+                else -> tr("Memori rendah", "Low memory")
+            }
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(status.third)
+        })
+        statusText.addView(detailText(tr("Diperbarui otomatis setiap 2,5 detik", "Automatically refreshed every 2.5 seconds")))
+        statusRow.addView(statusText)
+        ramCard.addView(statusRow)
+        content.addView(ramCard, bottomMargin(14))
+
+        val statRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val stat = StatFs(Environment.getDataDirectory().path)
+        val storageTotal = stat.totalBytes
+        val storageFree = stat.availableBytes
+        val storageUsed = (storageTotal - storageFree).coerceAtLeast(0L)
+        val storageCard = miniCard(tr("PENYIMPANAN", "STORAGE"), formatBytes(storageUsed), tr("Terpakai · ", "Used · ") + formatBytes(storageTotal), "▤")
+        statRow.addView(storageCard, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(7) })
+        val deviceCard = miniCard(tr("PERANGKAT", "DEVICE"), Build.MANUFACTURER, Build.MODEL, "▣")
+        statRow.addView(deviceCard, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(7) })
+        content.addView(statRow, bottomMargin(14))
+
+        heading(tr("Rekomendasi", "Recommendations"), tr("Informasi berdasarkan kondisi perangkat saat ini", "Information based on current device status"))
+        panel(
+            if (availablePct < 20) tr("Periksa aplikasi aktif", "Review active apps") else tr("Tidak ada tindakan mendesak", "No urgent action"),
+            if (availablePct < 20) tr("Memori tersedia rendah", "Available memory is low") else tr("Pemantauan berjalan normal", "Monitoring is operating normally"),
+            if (availablePct < 20) tr("Tinjau aplikasi yang sedang digunakan. Jangan hentikan layanan sistem yang tidak dikenal.", "Review apps you recognize. Do not stop unfamiliar system services.")
+            else tr("Android mengelola memori secara otomatis. RAMFORGE tidak perlu menjalankan pembersihan paksa.", "Android manages memory automatically. RAMFORGE does not need to force-clean processes."),
+            status.third
+        )
+
+        heading(tr("Fitur utama", "Main features"), tr("Pilih alat yang ingin digunakan", "Choose a tool"))
+        val featureRow1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        featureRow1.addView(miniAction(tr("Aplikasi", "Apps"), tr("Kelola daftar", "App inventory"), "▦") { renderApps() }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(6) })
+        featureRow1.addView(miniAction(tr("Penyimpanan", "Storage"), tr("Pindai folder", "Scan folders"), "▤") { renderStorage() }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(6) })
+        content.addView(featureRow1, bottomMargin(8))
+        val featureRow2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        featureRow2.addView(miniAction(tr("Tinjauan aplikasi", "App review"), tr("Jarang digunakan", "Rarely used"), "◷") { renderSmartReview() }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(6) })
+        featureRow2.addView(miniAction("Shizuku", tr("Diagnostik sistem", "System diagnostics"), "⌘") { renderShizuku() }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(6) })
+        content.addView(featureRow2, bottomMargin(8))
+        note(tr("Data RAM bersifat real-time dari Android. Analisis RAM per aplikasi memerlukan akses tambahan dan dapat dibatasi oleh versi Android.", "RAM data is read live from Android. Per-app memory analysis requires additional access and may be restricted by Android version."))
+    }
+
+    private fun miniCard(title: String, value: String, detail: String, symbol: String): View {
+        val card = glassCard()
+        card.addView(TextView(this).apply { text = symbol; textSize = 22f; setTextColor(accent) })
+        card.addView(label(title))
+        card.addView(TextView(this).apply { text = value; textSize = 16f; typeface = Typeface.DEFAULT_BOLD; setTextColor(white); setPadding(0, dp(4), 0, dp(2)) })
+        card.addView(detailText(detail))
+        return card
+    }
+
+    private fun miniAction(title: String, subtitle: String, symbol: String, callback: () -> Unit): View {
+        val card = glassCard()
+        card.isClickable = true
+        card.isFocusable = true
+        card.setOnClickListener { callback() }
+        card.addView(TextView(this).apply { text = symbol; textSize = 22f; setTextColor(accent) })
+        card.addView(TextView(this).apply { text = title; textSize = 13f; typeface = Typeface.DEFAULT_BOLD; setTextColor(white); setPadding(0, dp(4), 0, dp(2)) })
+        card.addView(detailText(subtitle))
+        return card
+    }
+
+    private inner class RamRing(context: Context, initialPercent: Int) : View(context) {
+        private var value = initialPercent.coerceIn(0, 100)
+        private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = dp(11).toFloat()
+            strokeCap = Paint.Cap.ROUND
+            color = Color.argb(90, 255, 255, 255)
+        }
+        private val progressPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = dp(11).toFloat()
+            strokeCap = Paint.Cap.ROUND
+        }
+        private val percentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            textAlign = Paint.Align.CENTER
+            textSize = dp(27).toFloat()
+            typeface = Typeface.DEFAULT_BOLD
+            color = white
+        }
+        private val captionPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            textAlign = Paint.Align.CENTER
+            textSize = dp(10).toFloat()
+            color = Color.LTGRAY
+        }
+
+        fun setPercent(next: Int) {
+            value = next.coerceIn(0, 100)
+            invalidate()
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val cx = width / 2f
+            val cy = height / 2f
+            val radius = minOf(width, height) / 2f - dp(13)
+            val oval = RectF(cx - radius, cy - radius, cx + radius, cy + radius)
+            canvas.drawArc(oval, 0f, 360f, false, trackPaint)
+            progressPaint.color = statusColor(value)
+            canvas.drawArc(oval, -90f, value * 3.6f, false, progressPaint)
+            val baseline = cy - (percentPaint.ascent() + percentPaint.descent()) / 2f
+            canvas.drawText("$value%", cx, baseline, percentPaint)
+            canvas.drawText(tr("Tersedia", "Available"), cx, cy + dp(27), captionPaint)
+        }
     }
 
     private fun renderRam() {
