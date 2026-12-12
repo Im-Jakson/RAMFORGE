@@ -2,6 +2,8 @@ package com.ramforge.manager
 
 import android.app.Activity
 import android.app.ActivityManager
+import android.app.AppOpsManager
+import android.app.usage.UsageStatsManager
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -14,6 +16,8 @@ import android.os.Environment
 import android.os.StatFs
 import android.os.Handler
 import android.os.Looper
+import android.os.Build
+import android.os.Process
 import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
@@ -78,7 +82,7 @@ class MainActivity : Activity() {
             setTextColor(white)
         })
         shell.addView(TextView(this).apply {
-            text = "ANDROID SYSTEM MANAGER  •  v1.1.1"
+            text = "ANDROID SYSTEM MANAGER  •  v1.2.0"
             textSize = 9f
             letterSpacing = .16f
             setTextColor(accent)
@@ -189,6 +193,7 @@ class MainActivity : Activity() {
         panel(status.first, status.second, "Status is based on available RAM, refreshed every 2.5 seconds.", status.third)
         heading("Quick tools", "Manage what matters")
         action("Application analyzer", "Search installed apps and inspect their system/user labels") { renderApps() }
+        action("Smart app review", "Find launchable user apps with very low recorded use in 7 days") { renderSmartReview() }
         action("Storage manager", "Review device storage and app data safely") { renderStorage() }
         action("Shizuku integration", "Check service connection and authorization") { renderShizuku() }
         note("RAMFORGE does not force-stop every background app. Android already manages memory; indiscriminate cleanup can cause reloads and extra battery use.")
@@ -237,6 +242,7 @@ class MainActivity : Activity() {
         content.removeAllViews()
         refreshNav()
         heading("Application analyzer", "Find apps and inspect before changing them")
+        action("Open Smart App Review", "Review low-usage user apps (requires Usage Access)") { renderSmartReview() }
         val search = EditText(this).apply {
             hint = "Search app name or package..."
             setSingleLine(true)
@@ -266,7 +272,7 @@ class MainActivity : Activity() {
         fun populate(query: String) {
             list.removeAllViews()
             val pm = packageManager
-            val apps = pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(0))
+            val apps = pm.getInstalledApplications(0)
                 .filter { app ->
                     val system = (app.flags and ApplicationInfo.FLAG_SYSTEM) != 0
                     (appFilter == "ALL" || (appFilter == "SYSTEM" && system) || (appFilter == "USER" && !system)) &&
@@ -307,6 +313,101 @@ class MainActivity : Activity() {
             override fun afterTextChanged(s: Editable?) {}
         })
         note("Tap an app to open Android App Info. SYSTEM is a package category, not a recommendation to disable it. Avoid unfamiliar packages and core phone services.")
+    }
+
+
+    private fun hasUsageAccess(): Boolean {
+        return try {
+            val ops = getSystemService(APP_OPS_SERVICE) as AppOpsManager
+            val mode = if (Build.VERSION.SDK_INT >= 29) {
+                ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), packageName)
+            } else {
+                @Suppress("DEPRECATION")
+                ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), packageName)
+            }
+            mode == AppOpsManager.MODE_ALLOWED
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun renderSmartReview() {
+        currentPage = "Apps"
+        content.removeAllViews()
+        refreshNav()
+        heading("Smart App Review", "Usage-based suggestions · last 7 days")
+        note("This is a review assistant, not a RAM cleaner. Low recorded use does not mean an app is unnecessary. Do not remove apps you do not recognize.")
+        if (!hasUsageAccess()) {
+            panel("USAGE ACCESS", "NOT ENABLED", "Android requires a separate permission so RAMFORGE can read approximate app foreground-time totals. This data stays on your device.", Color.rgb(235,190,60))
+            action("Open Usage Access settings", "Enable RAMFORGE only if you want usage-based suggestions") {
+                try {
+                    startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                } catch (_: Exception) {
+                    toast("Usage Access settings are unavailable on this device.")
+                }
+            }
+            action("Check permission again", "Refresh after returning from Android Settings") { renderSmartReview() }
+            return
+        }
+
+        val now = System.currentTimeMillis()
+        val start = now - 7L * 24L * 60L * 60L * 1000L
+        val usage = try {
+            (getSystemService(USAGE_STATS_SERVICE) as UsageStatsManager)
+                .queryAndAggregateUsageStats(start, now)
+        } catch (_: Exception) {
+            emptyMap()
+        }
+        val pm = packageManager
+        val candidates = try {
+            pm.getInstalledApplications(0)
+                .filter { app ->
+                    val isSystem = (app.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+                    !isSystem && app.packageName != packageName &&
+                        pm.getLaunchIntentForPackage(app.packageName) != null &&
+                        usage.containsKey(app.packageName)
+                }
+                .map { app -> Pair(app, usage[app.packageName]?.totalTimeInForeground ?: 0L) }
+                .filter { it.second < 60_000L }
+                .sortedBy { it.second }
+        } catch (_: Exception) {
+            emptyList()
+        }
+
+        panel("REVIEW CANDIDATES", candidates.size.toString(), "User-installed launchable apps with under 1 minute of recorded foreground use in the last 7 days.")
+        if (candidates.isEmpty()) {
+            panel("NO MATCHES", "Nothing to flag", "No matching app usage records were found. This does not prove every app is frequently used or required.")
+        }
+        candidates.forEach { (app, time) ->
+            val name = pm.getApplicationLabel(app).toString()
+            val minutes = time / 60_000L
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(13), dp(12), dp(13), dp(12))
+                background = rounded(glass, 17)
+            }
+            row.addView(TextView(this).apply {
+                text = name
+                textSize = 14f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(white)
+            })
+            row.addView(detailText("${app.packageName} · recorded use: ${minutes} min / 7 days"))
+            val inspect = TextView(this).apply {
+                text = "Review in Android App Info  ›"
+                textSize = 11f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(accent)
+                setPadding(0, dp(10), 0, 0)
+                setOnClickListener {
+                    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${app.packageName}")))
+                }
+            }
+            row.addView(inspect)
+            content.addView(row, bottomMargin(7))
+        }
+        action("Refresh usage report", "Re-read the last 7 days of Android usage data") { renderSmartReview() }
+        note("Limits: usage totals are approximate, depend on Android's usage records, and may reset or omit apps. This build never disables, force-stops, or uninstalls apps.")
     }
 
     private fun renderStorage() {
@@ -357,7 +458,7 @@ class MainActivity : Activity() {
         panel("DEVICE", android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL, "Android " + android.os.Build.VERSION.RELEASE + " · API " + android.os.Build.VERSION.SDK_INT)
         action("Shizuku manager", "Connection and authorization") { renderShizuku() }
         action("README & quick guide", "Learn the features and safe usage") { renderGuide() }
-        panel("RAMFORGE", "Android System Manager", "Version 1.1.1 · Built for lightweight device monitoring.")
+        panel("RAMFORGE", "Android System Manager", "Version 1.2.0 · Built for lightweight device monitoring.")
     }
 
     private fun renderGuide() {
@@ -368,7 +469,8 @@ class MainActivity : Activity() {
         panel("01 · RAM monitor", "Live availability", "Green: 40% or more available. Yellow: 20–39%. Red: below 20%.")
         panel("02 · App analyzer", "Search and filter", "Find installed apps by name or package and open Android App Info.")
         panel("03 · Storage manager", "Review cache and data", "Cache is temporary. Clearing app data may erase personal information.")
-        panel("04 · Shizuku", "Optional advanced access", "Start Shizuku separately, then authorize RAMFORGE if you choose.")
+        panel("04 · Smart App Review", "Optional Usage Access", "Shows user-installed launchable apps with under one minute of recorded foreground use over seven days. Review manually.")
+        panel("05 · Shizuku", "Optional advanced access", "Start Shizuku separately, then authorize RAMFORGE if you choose.")
         panel("Safety notice", "No aggressive RAM booster", "Android controls memory reclamation. Disabling essential packages can break device functions.")
     }
 
