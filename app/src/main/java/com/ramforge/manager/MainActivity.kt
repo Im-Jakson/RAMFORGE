@@ -10,6 +10,8 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.os.Environment
+import android.os.StatFs
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
@@ -39,6 +41,7 @@ class MainActivity : Activity() {
     private val accent = Color.rgb(133, 213, 224)
     private val white = Color.rgb(245, 247, 250)
     private var currentPage = "Home"
+    private lateinit var navBar: LinearLayout
     private var appQuery = ""
     private var appFilter = "ALL"
     private val refreshRam = object : Runnable {
@@ -101,7 +104,7 @@ class MainActivity : Activity() {
     }
 
     private fun buildFloatingNav(): View {
-        val nav = LinearLayout(this).apply {
+        navBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setPadding(dp(5), dp(5), dp(5), dp(5))
@@ -133,17 +136,37 @@ class MainActivity : Activity() {
             }
             nav.addView(button, LinearLayout.LayoutParams(0, dp(52), 1f))
         }
-        return nav
+        return navBar
     }
 
     private fun refreshNav() {
-        val parent = content.parent
-        // Navigation labels are refreshed on the next page render.
+        if (!::navBar.isInitialized) return
+        navBar.removeAllViews()
+        listOf("Home", "RAM", "Apps", "Storage", "More").forEach { label ->
+            val item = TextView(this).apply {
+                text = label
+                gravity = Gravity.CENTER
+                textSize = 10f
+                setTextColor(if (currentPage == label) accent else Color.LTGRAY)
+                setPadding(dp(5), dp(7), dp(5), dp(7))
+                setOnClickListener {
+                    when (label) {
+                        "Home" -> renderHome()
+                        "RAM" -> renderRam()
+                        "Apps" -> renderApps()
+                        "Storage" -> renderStorage()
+                        else -> renderMore()
+                    }
+                }
+            }
+            navBar.addView(item, LinearLayout.LayoutParams(0, dp(52), 1f))
+        }
     }
 
     private fun renderHome() {
         currentPage = "Home"
         content.removeAllViews()
+        refreshNav()
         heading("Device overview", "Live device memory and system tools")
         val m = readMemory()
         val pct = percent(m.availMem, m.totalMem)
@@ -288,6 +311,13 @@ class MainActivity : Activity() {
         currentPage = "Storage"
         content.removeAllViews()
         heading("Storage manager", "Review storage without risking personal files")
+        val stat = StatFs(Environment.getDataDirectory().path)
+        val total = stat.totalBytes
+        val free = stat.availableBytes
+        val used = (total - free).coerceAtLeast(0L)
+        val usedPct = if (total > 0L) ((used * 100L) / total).toInt() else 0
+        panel("INTERNAL STORAGE USED", "$usedPct%", formatBytes(used) + " used of " + formatBytes(total))
+        panel("AVAILABLE STORAGE", formatBytes(free), "Free space reported for the shared data partition.")
         action("Open device storage", "View Android storage usage") {
             startActivity(Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS))
         }
@@ -319,6 +349,7 @@ class MainActivity : Activity() {
         currentPage = "More"
         content.removeAllViews()
         heading("More", "Project information and help")
+        panel("DEVICE", android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL, "Android " + android.os.Build.VERSION.RELEASE + " · API " + android.os.Build.VERSION.SDK_INT)
         action("Shizuku manager", "Connection and authorization") { renderShizuku() }
         action("README & quick guide", "Learn the features and safe usage") { renderGuide() }
         panel("RAMFORGE", "Android System Manager", "Version 1.0.0 · Built for lightweight device monitoring.")
