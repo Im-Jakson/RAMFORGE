@@ -1,44 +1,26 @@
 # RAMFORGE Development Roadmap
 
+## v1.6.0 — Feature expansion
+- [x] Add Indonesian / English language preference (initial coverage; remaining screens need localization review).
+- [x] Add an unused-app filter based on available seven-day Usage Access records.
+- [x] Add a bounded, read-only scan of a folder explicitly selected by the user.
+- [x] Align CI artifact names with version 1.6.0.
+- [ ] Verify v1.6.0 build, lint, and APK artifacts.
+- [ ] Test folder picker and scan on a physical Android 15 device.
+- [ ] Complete the glass dashboard redesign to match the supplied visual reference.
+- [ ] Implement meaningful Shizuku diagnostics through the supported UserService API.
+- [ ] Add safe per-app RAM diagnostics where Android exposes reliable data; clearly label unavailable attribution.
+- [ ] Add a categorized overview of essential/system apps with explanatory labels; never disable apps automatically.
+
 ## Verified baseline — v1.5.1
 - [x] v1.5.1 debug build completed successfully in GitHub Actions.
-- [x] Debug APK artifact `RAMFORGE-debug-v1.5.1` confirmed (about 2.32 MB).
-- [x] Android Lint report artifact `RAMFORGE-lint-v1.5.1` confirmed.
-- [x] README and test guide aligned with the v1.5.1 artifact name.
-- [ ] Install and test on a physical Android device (realme C51 / Android 15).
-
-## v1.5.1 — Android 15 and QA hardening
-- [x] Apply system-bar insets for edge-to-edge Android 15 layouts.
-- [x] Add safe fallbacks for Android Settings intents.
-- [x] Run Android Lint in CI and upload its report.
-- [x] Add a manual APK test guide.
-- [x] Verify clean v1.5.1 build, APK, and lint report.
-
-## Historical baseline — v1.4.0
-- [x] Live device-wide RAM monitor and availability status.
-- [x] Installed application analyzer with search by app/package.
-- [x] All / User / System application filters.
-- [x] App icons and Android App Info shortcut.
-- [x] Smart App Review using optional Usage Access.
-- [x] Internal storage capacity meter and Android Settings shortcuts.
-- [x] Shizuku service/permission status.
-- [x] Dark interface and floating navigation.
-- [x] GitHub Actions debug APK build verified; artifact: RAMFORGE-debug-v1.4.0.
+- [x] Debug APK artifact and Android Lint report confirmed.
+- [x] Android 15 system-bar insets and safe Settings fallbacks.
+- [x] Manual APK test guide.
 
 ## v1.5.0 — Application analyzer refinement
-- [x] Add app list sorting (name, most used, least used).
-- [x] Show per-app recorded foreground time when Usage Access is enabled.
-- [x] Show total/user/system app counts.
-- [x] Add an explicit refresh action for the installed-app list.
-- [x] Keep search/filter/sort selections stable while refreshing.
-- [x] Verify Android build and inspect uploaded APK artifact (v1.5.0).
-
-## Final readiness
-- [x] Review permission declarations; Android 15 system-bar layout hardening added (device testing still required).
-- [x] Remove duplicate documentation and verify README against actual behavior.
-- [ ] Verify all navigation and settings shortcuts on a physical device.
-- [x] Run a clean GitHub Actions build and confirm APK artifact exists.
-- [x] Publish a concise test guide and known limitations.
+- [x] App sorting, seven-day foreground-use display, user/system counts, and refresh.
+- [x] Search by app name/package and All/User/System filters.
 
 ## Safety scope
-RAMFORGE is a monitoring and review utility. It does not bulk-clear app data/cache, force-stop processes, or disable/uninstall packages. Low app usage is only a prompt for manual review, never proof that an app is unnecessary.
+RAMFORGE is a monitoring and review utility. It does not bulk-clear app data/cache, force-stop processes, or disable/uninstall packages. Low app usage is a prompt for manual review, never proof an app is unnecessary. The file scanner is read-only and limited to user-authorized folders.
