@@ -1,0 +1,33 @@
+# RAMFORGE — Quick Test Guide
+
+## Install
+1. Download the latest debug APK from the GitHub Actions artifact named `RAMFORGE-debug-v1.5.1`.
+2. Extract the artifact ZIP and install the APK on an Android 8.0+ device.
+3. If Android asks, allow installation from the file manager/browser you used. Only install APKs from this project's GitHub Actions artifact.
+
+## Basic checks
+- Open Home and confirm RAM percentage and status are visible.
+- Open RAM and tap Refresh now.
+- Open Apps; search by an app name and by a package name.
+- Switch All, User, and System filters.
+- Try A–Z, Most used, and Least used sorting.
+- Tap Refresh and confirm the list returns without losing the selected search/filter/sort.
+- Tap an app and confirm Android App Info opens.
+- Open Storage and test both Android Settings shortcuts.
+- Open More, then Shizuku manager. Confirm the page reports service and authorization state without requiring Shizuku.
+
+## Optional Usage Access checks
+1. Open Apps → Smart App Review.
+2. If desired, open Usage Access settings and enable RAMFORGE.
+3. Return to RAMFORGE and re-check the report.
+4. Confirm app usage times are presented as approximate recorded foreground time over seven days.
+5. Compare the report with Android's own usage dashboard; records may be incomplete or delayed.
+
+## Expected safety behavior
+- RAMFORGE does not claim to increase physical RAM.
+- It does not force-stop apps, bulk-clear cache/data, disable packages, or uninstall apps.
+- Smart App Review results are manual-review suggestions only.
+- Clearing app data can remove accounts, settings, downloads, and game progress; review it in Android Settings.
+
+## Report a problem
+Include Android version, device model, RAMFORGE version, the screen/action that failed, and a screenshot if possible. Do not share private app data, account details, or personal notifications.
