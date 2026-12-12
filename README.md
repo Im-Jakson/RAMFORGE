@@ -1,5 +1,5 @@
 # RAMFORGE
-**Android System Manager · v1.3.0**
+**Android System Manager · v1.4.0**
 
 RAMFORGE is a lightweight Android utility for device-wide RAM monitoring, installed-app discovery, storage review, and optional Shizuku connectivity.
 
@@ -7,8 +7,8 @@ RAMFORGE is a lightweight Android utility for device-wide RAM monitoring, instal
 - **Live RAM dashboard:** refreshes device-wide available memory every 2.5 seconds while Home or RAM Monitor is open.
 - **Availability status:** Very Comfortable (40%+ available), Moderate (20–39%), Critical (below 20%).
 - **Visual memory meter:** percentage, progress indicator, available memory and estimated used memory.
-- **Application analyzer:** search by app name or package name; filter All, User, and System apps; open Android App Info.
-- **Smart App Review:** optional Usage Access report for launchable user apps with under one minute of recorded foreground use in the last seven days. Suggestions are manual-review only.
+- **Application analyzer:** search by app name or package name; filter All, User, and System apps; display installed app icons and open Android App Info.
+- **Smart App Review:** optional Usage Access report for launchable user apps with under one minute of recorded foreground use in the last seven days, with app icons for easier identification. Suggestions are manual-review only.
 - **Storage manager:** visual used-space meter with green/yellow/red capacity guidance, internal data-partition used/free estimate, and shortcuts to Android storage and app-management settings.
 - **Shizuku integration:** detects whether the Shizuku service is running and whether RAMFORGE has permission.
 - **Device overview:** manufacturer, model, Android release and API level.
@@ -35,7 +35,7 @@ RAMFORGE is a lightweight Android utility for device-wide RAM monitoring, instal
 ## Build
 GitHub Actions builds a debug APK on pushes to `main` and on manual workflow dispatch.
 
-Artifact name: `RAMFORGE-debug-v1.3.0`.
+Artifact name: `RAMFORGE-debug-v1.4.0`.
 
 ## Requirements
 - Android 8.0+ (API 26+)
