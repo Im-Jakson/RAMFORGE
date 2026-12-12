@@ -31,6 +31,8 @@ import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import rikka.shizuku.Shizuku
 import java.util.Locale
 
@@ -99,6 +101,12 @@ class MainActivity : Activity() {
         shell.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         shell.addView(buildFloatingNav())
         setContentView(shell)
+        ViewCompat.setOnApplyWindowInsetsListener(shell) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(dp(16), dp(22) + bars.top, dp(16), dp(10) + bars.bottom)
+            insets
+        }
+        ViewCompat.requestApplyInsets(shell)
         renderHome()
         handler.post(refreshRam)
     }
@@ -344,7 +352,7 @@ class MainActivity : Activity() {
                     isClickable = true
                     isFocusable = true
                     setOnClickListener {
-                        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${app.packageName}")))
+                        launchSafely(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${app.packageName}")), "Android App Info could not be opened.")
                     }
                 }
                 val appIcon = ImageView(this).apply {
@@ -515,10 +523,10 @@ class MainActivity : Activity() {
         content.addView(storageCard, bottomMargin())
         panel("AVAILABLE STORAGE", formatBytes(free), "Free space reported for the shared data partition.")
         action("Open device storage", "View Android storage usage") {
-            startActivity(Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS))
+            launchSafely(Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS), "Storage settings are unavailable on this device.")
         }
         action("Manage installed apps", "Inspect app storage, cache, and data individually") {
-            startActivity(Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS))
+            launchSafely(Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS), "App management settings are unavailable on this device.")
         }
         panel("Cache", "Temporary app files", "May usually be cleared from Android App Info when an app is misbehaving or using excessive cache.")
         panel("App data", "Personal app information", "Clearing data may remove logins, settings, downloads, and game progress. Review carefully.")
@@ -564,6 +572,14 @@ class MainActivity : Activity() {
         panel("04 · Smart App Review", "Optional Usage Access", "Shows user-installed launchable apps with under one minute of recorded foreground use over seven days. Review manually.")
         panel("05 · Shizuku", "Optional advanced access", "Start Shizuku separately, then authorize RAMFORGE if you choose.")
         panel("Safety notice", "No aggressive RAM booster", "Android controls memory reclamation. Disabling essential packages can break device functions.")
+    }
+
+    private fun launchSafely(intent: Intent, message: String) {
+        try {
+            startActivity(intent)
+        } catch (_: Exception) {
+            toast(message)
+        }
     }
 
     private fun readMemory(): ActivityManager.MemoryInfo =
