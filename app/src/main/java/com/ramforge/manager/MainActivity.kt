@@ -3,234 +3,425 @@ package com.ramforge.manager
 import android.app.Activity
 import android.app.ActivityManager
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.Gravity
+import android.view.View
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import rikka.shizuku.Shizuku
+import java.util.Locale
 
 class MainActivity : Activity() {
     private lateinit var content: LinearLayout
-    private val background = Color.rgb(12, 15, 22)
-    private val glass = Color.rgb(31, 37, 49)
-    private val accent = Color.rgb(125, 205, 218)
+    private lateinit var ramValue: TextView
+    private lateinit var ramDetail: TextView
+    private lateinit var ramProgress: ProgressBar
+    private val handler = Handler(Looper.getMainLooper())
+    private val bg = Color.rgb(9, 13, 22)
+    private val glass = Color.argb(218, 28, 36, 51)
+    private val glassSoft = Color.argb(190, 36, 47, 64)
+    private val accent = Color.rgb(133, 213, 224)
+    private val white = Color.rgb(245, 247, 250)
+    private var currentPage = "Home"
+    private var appQuery = ""
+    private var appFilter = "ALL"
+    private val refreshRam = object : Runnable {
+        override fun run() {
+            if (currentPage == "Home" || currentPage == "RAM") updateRamCards()
+            handler.postDelayed(this, 2500L)
+        }
+    }
     private val permissionListener = Shizuku.OnRequestPermissionResultListener { _, result ->
-        toast(if (result == PackageManager.PERMISSION_GRANTED) "Shizuku permission granted" else "Shizuku permission denied")
+        toast(if (result == PackageManager.PERMISSION_GRANTED) "Shizuku access granted" else "Shizuku access denied")
         renderShizuku()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = background
-        window.navigationBarColor = background
+        window.statusBarColor = bg
+        window.navigationBarColor = bg
+        window.decorView.systemUiVisibility = 0
         Shizuku.addRequestPermissionResultListener(permissionListener)
+
         val shell = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(24), dp(18), dp(12))
-            setBackgroundColor(this@MainActivity.background)
+            setPadding(dp(16), dp(22), dp(16), dp(10))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(16, 24, 38), Color.rgb(9, 13, 22), Color.rgb(25, 30, 43))
+            )
         }
         shell.addView(TextView(this).apply {
-            text = "RAMFORGE  /  ANDROID SYSTEM MANAGER"
-            textSize = 12f
-            letterSpacing = .10f
-            setTextColor(accent)
-            setPadding(0, 0, 0, dp(18))
+            text = "RAMFORGE"
+            textSize = 24f
+            typeface = Typeface.DEFAULT_BOLD
+            letterSpacing = .08f
+            setTextColor(white)
         })
-        val scroll = ScrollView(this)
-        content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        shell.addView(TextView(this).apply {
+            text = "ANDROID SYSTEM MANAGER  •  v1.0.0"
+            textSize = 9f
+            letterSpacing = .16f
+            setTextColor(accent)
+            setPadding(0, dp(2), 0, dp(14))
+        })
+        val scroll = ScrollView(this).apply { clipToPadding = false }
+        content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 0, 0, dp(14))
+        }
         scroll.addView(content)
         shell.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        val nav = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
-        listOf("Home", "RAM", "Apps", "Storage", "Guide").forEach { label ->
-            val button = Button(this).apply {
-                text = label
+        shell.addView(buildFloatingNav())
+        setContentView(shell)
+        renderHome()
+        handler.post(refreshRam)
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacks(refreshRam)
+        Shizuku.removeRequestPermissionResultListener(permissionListener)
+        super.onDestroy()
+    }
+
+    private fun buildFloatingNav(): View {
+        val nav = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(5), dp(5), dp(5), dp(5))
+            background = rounded(glass, 34)
+            elevation = dp(10).toFloat()
+        }
+        listOf("Home", "RAM", "Apps", "Storage", "More").forEach { label ->
+            val button = TextView(this).apply {
+                text = when (label) {
+                    "Home" -> "⌂\nHome"
+                    "RAM" -> "◉\nRAM"
+                    "Apps" -> "▦\nApps"
+                    "Storage" -> "▤\nStorage"
+                    else -> "⋯\nMore"
+                }
+                gravity = Gravity.CENTER
                 textSize = 10f
-                isAllCaps = false
-                setTextColor(Color.WHITE)
-                setBackgroundTintList(android.content.res.ColorStateList.valueOf(glass))
+                setTextColor(if (currentPage == label) accent else Color.LTGRAY)
+                setPadding(dp(5), dp(7), dp(5), dp(7))
                 setOnClickListener {
                     when (label) {
                         "Home" -> renderHome()
                         "RAM" -> renderRam()
                         "Apps" -> renderApps()
                         "Storage" -> renderStorage()
-                        else -> renderGuide()
+                        else -> renderMore()
                     }
                 }
             }
-            nav.addView(button, LinearLayout.LayoutParams(0, dp(46), 1f).apply { marginEnd = dp(3) })
+            nav.addView(button, LinearLayout.LayoutParams(0, dp(52), 1f))
         }
-        shell.addView(nav)
-        setContentView(shell)
-        renderHome()
+        return nav
     }
 
-    override fun onDestroy() {
-        Shizuku.removeRequestPermissionResultListener(permissionListener)
-        super.onDestroy()
+    private fun refreshNav() {
+        val parent = content.parent
+        // Navigation labels are refreshed on the next page render.
     }
 
     private fun renderHome() {
+        currentPage = "Home"
         content.removeAllViews()
-        heading("Device overview")
-        val memory = readMemory()
-        val availablePct = percent(memory.availMem, memory.totalMem)
-        val used = (memory.totalMem - memory.availMem).coerceAtLeast(0)
-        panel("RAM availability", "$availablePct% available", "Estimated used: ${formatBytes(used)} / ${formatBytes(memory.totalMem)}")
-        val status = ramStatus(availablePct)
-        panel(status.first, status.second, "Green: 40%+ available · Yellow: 20–39% · Red: below 20%", status.third)
-        panel("App analyzer", "Review installed apps", "Inspect package names and open Android App Info before making changes.")
-        action("Open App Manager") { renderApps() }
-        action("Open Storage Manager") { renderStorage() }
-        action("Check Shizuku") { renderShizuku() }
-        note("RAMFORGE does not indiscriminately kill background apps. Android manages memory automatically; aggressive cleanup can make apps reload and use more battery.")
+        heading("Device overview", "Live device memory and system tools")
+        val m = readMemory()
+        val pct = percent(m.availMem, m.totalMem)
+        val card = glassCard()
+        card.addView(label("RAM AVAILABILITY"))
+        ramValue = valueText("$pct%")
+        card.addView(ramValue)
+        ramProgress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progress = pct
+            progressTintList = android.content.res.ColorStateList.valueOf(statusColor(pct))
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(Color.argb(100, 255, 255, 255))
+        }
+        card.addView(ramProgress, LinearLayout.LayoutParams(-1, dp(7)).apply { topMargin = dp(10) })
+        ramDetail = detailText("${formatBytes(m.availMem)} available of ${formatBytes(m.totalMem)} total")
+        card.addView(ramDetail)
+        content.addView(card, bottomMargin())
+
+        val status = ramStatus(pct)
+        panel(status.first, status.second, "Status is based on available RAM, refreshed every 2.5 seconds.", status.third)
+        heading("Quick tools", "Manage what matters")
+        action("Application analyzer", "Search installed apps and inspect their system/user labels") { renderApps() }
+        action("Storage manager", "Review device storage and app data safely") { renderStorage() }
+        action("Shizuku integration", "Check service connection and authorization") { renderShizuku() }
+        note("RAMFORGE does not force-stop every background app. Android already manages memory; indiscriminate cleanup can cause reloads and extra battery use.")
     }
 
     private fun renderRam() {
+        currentPage = "RAM"
         content.removeAllViews()
-        heading("RAM monitor")
-        val memory = readMemory()
-        val availablePct = percent(memory.availMem, memory.totalMem)
-        panel("Available RAM", "$availablePct%", formatBytes(memory.availMem))
-        panel("Used RAM (estimate)", formatBytes((memory.totalMem - memory.availMem).coerceAtLeast(0)), "Total visible to Android: ${formatBytes(memory.totalMem)}")
-        val status = ramStatus(availablePct)
-        panel(status.first, status.second, "Device-wide estimate. Android does not expose reliable per-app RAM attribution to every ordinary app.", status.third)
-        action("Refresh readings") { renderRam() }
+        heading("RAM monitor", "Live device-wide memory status")
+        val m = readMemory()
+        val pct = percent(m.availMem, m.totalMem)
+        val card = glassCard()
+        card.addView(label("AVAILABLE MEMORY"))
+        ramValue = valueText("$pct%")
+        card.addView(ramValue)
+        ramProgress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progress = pct
+            progressTintList = android.content.res.ColorStateList.valueOf(statusColor(pct))
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(Color.argb(100,255,255,255))
+        }
+        card.addView(ramProgress, LinearLayout.LayoutParams(-1, dp(8)).apply { topMargin = dp(10) })
+        ramDetail = detailText("${formatBytes(m.availMem)} available")
+        card.addView(ramDetail)
+        content.addView(card, bottomMargin())
+        panel("USED MEMORY (EST.)", formatBytes((m.totalMem - m.availMem).coerceAtLeast(0)), "Calculated from Android's device-wide memory information.")
+        val s = ramStatus(pct)
+        panel(s.first, s.second, "Green ≥40% · Yellow 20–39% · Red below 20%", s.third)
+        action("Refresh now", "Update the RAM reading immediately") { updateRamCards() }
+        note("The phone's marketed 4 GB and Android's reported usable memory may differ because hardware and system memory are reserved.")
+    }
+
+    private fun updateRamCards() {
+        if (!::ramValue.isInitialized || !::ramDetail.isInitialized || !::ramProgress.isInitialized) return
+        val m = readMemory()
+        val pct = percent(m.availMem, m.totalMem)
+        ramValue.text = "$pct%"
+        ramDetail.text = "${formatBytes(m.availMem)} available of ${formatBytes(m.totalMem)} total"
+        ramProgress.progress = pct
+        ramProgress.progressTintList = android.content.res.ColorStateList.valueOf(statusColor(pct))
     }
 
     private fun renderApps() {
+        currentPage = "Apps"
         content.removeAllViews()
-        heading("Installed applications")
-        note("Tap an app to open its Android App Info page. SYSTEM labels are informational, not a recommendation to disable it. Never disable unfamiliar packages or core phone services.")
-        val pm = packageManager
-        val apps = pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(0))
-            .sortedBy { pm.getApplicationLabel(it).toString().lowercase() }
-        apps.forEach { app ->
-            val isSystem = (app.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dp(14), dp(12), dp(14), dp(12))
-                setBackgroundColor(glass)
-            }
-            row.addView(TextView(this).apply {
-                text = pm.getApplicationLabel(app).toString() + if (isSystem) "  ·  SYSTEM" else "  ·  USER"
-                textSize = 14f
-                setTextColor(Color.WHITE)
-            })
-            row.addView(TextView(this).apply {
-                text = app.packageName
-                textSize = 10f
-                setTextColor(Color.LTGRAY)
-            })
-            row.setOnClickListener {
-                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${app.packageName}")))
-            }
-            content.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
+        heading("Application analyzer", "Find apps and inspect before changing them")
+        val search = EditText(this).apply {
+            hint = "Search app name or package..."
+            setSingleLine(true)
+            textSize = 14f
+            setTextColor(white)
+            setHintTextColor(Color.LTGRAY)
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            background = rounded(glassSoft, 18)
         }
+        content.addView(search, bottomMargin())
+        val filters = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf("ALL", "USER", "SYSTEM").forEach { filter ->
+            val b = TextView(this).apply {
+                text = filter
+                gravity = Gravity.CENTER
+                textSize = 11f
+                setTextColor(if (appFilter == filter) accent else white)
+                setPadding(dp(14), dp(10), dp(14), dp(10))
+                background = rounded(glass, 18)
+                setOnClickListener { appFilter = filter; renderApps() }
+            }
+            filters.addView(b, LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginEnd = dp(5) })
+        }
+        content.addView(filters, bottomMargin())
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(list)
+        fun populate(query: String) {
+            list.removeAllViews()
+            val pm = packageManager
+            val apps = pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(0))
+                .filter { app ->
+                    val system = (app.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+                    (appFilter == "ALL" || (appFilter == "SYSTEM" && system) || (appFilter == "USER" && !system)) &&
+                    (pm.getApplicationLabel(app).toString().contains(query, true) || app.packageName.contains(query, true))
+                }
+                .sortedBy { pm.getApplicationLabel(it).toString().lowercase(Locale.ROOT) }
+            list.addView(detailText("${apps.size} applications found"), bottomMargin())
+            apps.forEach { app ->
+                val system = (app.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(13), dp(12), dp(13), dp(12))
+                    background = rounded(glass, 17)
+                    setOnClickListener {
+                        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${app.packageName}")))
+                    }
+                }
+                row.addView(TextView(this).apply {
+                    text = pm.getApplicationLabel(app).toString()
+                    textSize = 14f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(white)
+                })
+                row.addView(TextView(this).apply {
+                    text = app.packageName + if (system) "  •  SYSTEM" else "  •  USER"
+                    textSize = 10f
+                    setTextColor(if (system) Color.rgb(235,190,90) else accent)
+                    setPadding(0, dp(3), 0, 0)
+                })
+                list.addView(row, bottomMargin(7))
+            }
+        }
+        populate(appQuery)
+        search.setText(appQuery)
+        search.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { appQuery = s?.toString().orEmpty(); populate(appQuery) }
+            override fun afterTextChanged(s: Editable?) {}
+        })
+        note("Tap an app to open Android App Info. SYSTEM is a package category, not a recommendation to disable it. Avoid unfamiliar packages and core phone services.")
     }
 
     private fun renderStorage() {
+        currentPage = "Storage"
         content.removeAllViews()
-        heading("Storage manager")
-        action("Open device storage settings") {
+        heading("Storage manager", "Review storage without risking personal files")
+        action("Open device storage", "View Android storage usage") {
             startActivity(Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS))
         }
-        action("Open installed apps settings") {
+        action("Manage installed apps", "Inspect app storage, cache, and data individually") {
             startActivity(Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS))
         }
-        note("Cache and app data are different. Clearing data can remove logins, settings, downloads, and game saves. Android requires you to review and confirm each app. RAMFORGE will not bulk-delete personal data.")
+        panel("Cache", "Temporary app files", "May usually be cleared from Android App Info when an app is misbehaving or using excessive cache.")
+        panel("App data", "Personal app information", "Clearing data may remove logins, settings, downloads, and game progress. Review carefully.")
+        note("Bulk cache/data deletion is not enabled. RAMFORGE keeps destructive storage actions under Android's own confirmation screens.")
     }
 
     private fun renderShizuku() {
+        currentPage = "More"
         content.removeAllViews()
-        heading("Shizuku manager")
+        heading("Shizuku integration", "Permission and service status")
         val running = try { Shizuku.pingBinder() } catch (_: Exception) { false }
         val granted = try { running && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED } catch (_: Exception) { false }
-        panel("Shizuku service", if (running) "Running" else "Not running", "Start the Shizuku service in the Shizuku app.")
-        panel("RAMFORGE authorization", if (granted) "Granted" else "Not granted", "Access is requested only after you press the authorization button.")
-        if (running && !granted) action("Request Shizuku permission") { Shizuku.requestPermission(4201) }
-        action("Open Shizuku app") {
+        panel("SERVICE", if (running) "CONNECTED" else "NOT RUNNING", "Start Shizuku from its own app, then return here.", if (running) Color.rgb(55,195,130) else Color.rgb(235,190,60))
+        panel("AUTHORIZATION", if (granted) "GRANTED" else "NOT GRANTED", "RAMFORGE requests access only after you choose the authorization action.", if (granted) Color.rgb(55,195,130) else Color.rgb(235,190,60))
+        if (running && !granted) action("Authorize RAMFORGE", "Request Shizuku permission") { Shizuku.requestPermission(4201) }
+        action("Open Shizuku", "Launch the Shizuku app") {
             val launch = packageManager.getLaunchIntentForPackage("moe.shizuku.privileged.api")
             if (launch != null) startActivity(launch) else toast("Shizuku is not installed.")
         }
-        note("In this initial release, Shizuku is used for service and permission detection only. Direct package disable/enable is intentionally not exposed until recovery safeguards and device testing are complete.")
+        panel("Protected operations", "Not enabled in this build", "Package disable/enable requires additional safeguards and testing. This version will not silently change system packages.")
+    }
+
+    private fun renderMore() {
+        currentPage = "More"
+        content.removeAllViews()
+        heading("More", "Project information and help")
+        action("Shizuku manager", "Connection and authorization") { renderShizuku() }
+        action("README & quick guide", "Learn the features and safe usage") { renderGuide() }
+        panel("RAMFORGE", "Android System Manager", "Version 1.0.0 · Built for lightweight device monitoring.")
     }
 
     private fun renderGuide() {
+        currentPage = "More"
         content.removeAllViews()
-        heading("README · Quick guide")
-        panel("1 · Monitor", "Check available RAM", "Green: 40% or more. Yellow: 20–39%. Red: below 20%.")
-        panel("2 · App Manager", "Review before changing", "Open App Info to inspect an app. Avoid disabling Android system components.")
-        panel("3 · Storage", "Review cache and data", "Clear cache only when appropriate. Clearing data can erase personal app information.")
-        panel("4 · Shizuku", "Start and authorize", "Install Shizuku from its official source, start its service, then grant RAMFORGE permission.")
-        panel("Safety", "No one-tap RAM booster", "Android controls memory reclamation. Closing everything repeatedly is not a reliable optimization.")
+        heading("README · Quick guide", "Feature overview and safe usage")
+        panel("01 · RAM monitor", "Live availability", "Green: 40% or more available. Yellow: 20–39%. Red: below 20%.")
+        panel("02 · App analyzer", "Search and filter", "Find installed apps by name or package and open Android App Info.")
+        panel("03 · Storage manager", "Review cache and data", "Cache is temporary. Clearing app data may erase personal information.")
+        panel("04 · Shizuku", "Optional advanced access", "Start Shizuku separately, then authorize RAMFORGE if you choose.")
+        panel("Safety notice", "No aggressive RAM booster", "Android controls memory reclamation. Disabling essential packages can break device functions.")
     }
 
-    private fun readMemory(): ActivityManager.MemoryInfo {
-        val manager = getSystemService(ACTIVITY_SERVICE) as ActivityManager
-        return ActivityManager.MemoryInfo().also { manager.getMemoryInfo(it) }
-    }
+    private fun readMemory(): ActivityManager.MemoryInfo =
+        ActivityManager.MemoryInfo().also { (getSystemService(ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(it) }
 
-    private fun percent(part: Long, total: Long): Int =
-        if (total <= 0L) 0 else ((part.coerceAtLeast(0L) * 100L) / total).toInt().coerceIn(0, 100)
+    private fun percent(value: Long, total: Long): Int =
+        if (total <= 0L) 0 else ((value.coerceAtLeast(0L) * 100L) / total).toInt().coerceIn(0, 100)
 
     private fun ramStatus(pct: Int): Triple<String, String, Int> = when {
-        pct >= 40 -> Triple("VERY COMFORTABLE", "Available memory is high.", Color.rgb(55, 195, 130))
-        pct >= 20 -> Triple("MODERATE", "Available memory is lower; review active apps if the phone feels slow.", Color.rgb(235, 190, 60))
-        else -> Triple("CRITICAL", "Available memory is low. Close only apps you recognize and no longer need.", Color.rgb(235, 85, 85))
+        pct >= 40 -> Triple("VERY COMFORTABLE", "Memory availability is high.", Color.rgb(55,195,130))
+        pct >= 20 -> Triple("MODERATE", "Memory is getting lower. Review active apps if the phone feels slow.", Color.rgb(235,190,60))
+        else -> Triple("CRITICAL", "Available memory is low. Close only apps you recognize and no longer need.", Color.rgb(235,85,85))
     }
 
-    private fun heading(value: String) {
-        content.addView(TextView(this).apply {
-            text = value
-            textSize = 23f
-            setTextColor(Color.WHITE)
-            setPadding(0, 0, 0, dp(14))
-        })
+    private fun statusColor(pct: Int) = ramStatus(pct).third
+
+    private fun heading(title: String, subtitle: String) {
+        content.addView(TextView(this).apply { text = title; textSize = 23f; typeface = Typeface.DEFAULT_BOLD; setTextColor(white) })
+        content.addView(TextView(this).apply { text = subtitle; textSize = 11f; setTextColor(Color.LTGRAY); setPadding(0, dp(3), 0, dp(16)) })
     }
 
-    private fun panel(label: String, value: String, detail: String, tint: Int = accent) {
+    private fun glassCard() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(17), dp(17), dp(17), dp(17))
+        background = rounded(glass, 22)
+        elevation = dp(5).toFloat()
+    }
+
+    private fun panel(title: String, value: String, detail: String, tint: Int = accent) {
+        val box = glassCard()
+        box.addView(label(title, tint))
+        box.addView(valueText(value))
+        box.addView(detailText(detail))
+        content.addView(box, bottomMargin())
+    }
+
+    private fun label(text: String, tint: Int = accent) = TextView(this).apply {
+        this.text = text
+        textSize = 9f
+        letterSpacing = .13f
+        typeface = Typeface.DEFAULT_BOLD
+        setTextColor(tint)
+    }
+
+    private fun valueText(text: String) = TextView(this).apply {
+        this.text = text
+        textSize = 27f
+        typeface = Typeface.DEFAULT_BOLD
+        setTextColor(white)
+        setPadding(0, dp(4), 0, dp(3))
+    }
+
+    private fun detailText(text: String) = TextView(this).apply {
+        this.text = text
+        textSize = 11f
+        setTextColor(Color.rgb(195,204,216))
+    }
+
+    private fun action(title: String, subtitle: String, callback: () -> Unit) {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(15), dp(16), dp(15))
-            setBackgroundColor(glass)
-        }
-        box.addView(TextView(this).apply { text = label.uppercase(); textSize = 10f; setTextColor(tint) })
-        box.addView(TextView(this).apply { text = value; textSize = 22f; setTextColor(Color.WHITE); setPadding(0, dp(5), 0, dp(4)) })
-        box.addView(TextView(this).apply { text = detail; textSize = 11f; setTextColor(Color.LTGRAY) })
-        content.addView(box, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
-    }
-
-    private fun action(label: String, callback: () -> Unit) {
-        val button = Button(this).apply {
-            text = label
-            isAllCaps = false
-            setTextColor(Color.WHITE)
-            setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(48, 86, 100)))
+            setPadding(dp(14), dp(13), dp(14), dp(13))
+            background = rounded(glassSoft, 17)
+            isClickable = true
+            isFocusable = true
             setOnClickListener { callback() }
         }
-        content.addView(button, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        box.addView(TextView(this).apply { text = title; textSize = 14f; typeface = Typeface.DEFAULT_BOLD; setTextColor(white) })
+        box.addView(TextView(this).apply { text = subtitle; textSize = 10f; setTextColor(Color.LTGRAY); setPadding(0, dp(3), 0, 0) })
+        content.addView(box, bottomMargin())
     }
 
-    private fun note(value: String) {
+    private fun note(text: String) {
         content.addView(TextView(this).apply {
-            text = value
-            textSize = 11f
+            this.text = text
+            textSize = 10f
             setTextColor(Color.LTGRAY)
-            setPadding(dp(2), dp(8), dp(2), dp(14))
+            setPadding(dp(3), dp(8), dp(3), dp(16))
         })
     }
 
-    private fun formatBytes(bytes: Long): String =
-        String.format("%.2f GB", bytes / (1024.0 * 1024.0 * 1024.0))
+    private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
+        setColor(color)
+        cornerRadius = dp(radius).toFloat()
+        setStroke(dp(1), Color.argb(55, 190, 220, 235))
+    }
 
-    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
-    private fun toast(value: String) = Toast.makeText(this, value, Toast.LENGTH_SHORT).show()
+    private fun bottomMargin(extra: Int = 10) = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(extra) }
+    private fun formatBytes(bytes: Long) = String.format(Locale.US, "%.2f GB", bytes / (1024.0 * 1024.0 * 1024.0))
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+    private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
 }
