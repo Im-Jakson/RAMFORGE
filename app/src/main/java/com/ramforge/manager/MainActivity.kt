@@ -86,7 +86,7 @@ class MainActivity : Activity() {
             setTextColor(white)
         })
         shell.addView(TextView(this).apply {
-            text = "ANDROID SYSTEM MANAGER  •  v1.4.0"
+            text = "ANDROID SYSTEM MANAGER  •  v1.5.1"
             textSize = 9f
             letterSpacing = .16f
             setTextColor(accent)
@@ -303,19 +303,20 @@ class MainActivity : Activity() {
         content.addView(sortRow, bottomMargin())
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(list)
+        val pm = packageManager
+        val installed = pm.getInstalledApplications(0)
+        val userCount = installed.count { (it.flags and ApplicationInfo.FLAG_SYSTEM) == 0 }
+        val systemCount = installed.size - userCount
+        val usageEnabled = hasUsageAccess()
+        val usage = if (usageEnabled) {
+            try {
+                val now = System.currentTimeMillis()
+                (getSystemService(USAGE_STATS_SERVICE) as UsageStatsManager)
+                    .queryAndAggregateUsageStats(now - 7L * 24L * 60L * 60L * 1000L, now)
+            } catch (_: Exception) { emptyMap() }
+        } else emptyMap()
         fun populate(query: String) {
             list.removeAllViews()
-            val pm = packageManager
-            val installed = pm.getInstalledApplications(0)
-            val userCount = installed.count { (it.flags and ApplicationInfo.FLAG_SYSTEM) == 0 }
-            val systemCount = installed.size - userCount
-            val usage = if (hasUsageAccess()) {
-                try {
-                    val now = System.currentTimeMillis()
-                    (getSystemService(USAGE_STATS_SERVICE) as UsageStatsManager)
-                        .queryAndAggregateUsageStats(now - 7L * 24L * 60L * 60L * 1000L, now)
-                } catch (_: Exception) { emptyMap() }
-            } else emptyMap()
             val apps = installed
                 .filter { app ->
                     val system = (app.flags and ApplicationInfo.FLAG_SYSTEM) != 0
@@ -329,7 +330,7 @@ class MainActivity : Activity() {
                         .thenBy { pm.getApplicationLabel(it).toString().lowercase(Locale.ROOT) }
                     else -> compareBy { pm.getApplicationLabel(it).toString().lowercase(Locale.ROOT) }
                 })
-            val countLine = if (hasUsageAccess()) {
+            val countLine = if (usageEnabled) {
                 "${apps.size} shown · ${userCount} user · ${systemCount} system · usage: last 7 days"
             } else {
                 "${apps.size} shown · ${userCount} user · ${systemCount} system · enable Usage Access for usage sorting"
@@ -338,7 +339,7 @@ class MainActivity : Activity() {
             apps.forEach { app ->
                 val system = (app.flags and ApplicationInfo.FLAG_SYSTEM) != 0
                 val time = usage[app.packageName]?.totalTimeInForeground ?: 0L
-                val usageLabel = if (hasUsageAccess()) {
+                val usageLabel = if (usageEnabled) {
                     val mins = time / 60_000L
                     val hours = mins / 60L
                     if (hours > 0) " · recorded use: ${hours}h ${mins % 60}m / 7d"
@@ -482,7 +483,7 @@ class MainActivity : Activity() {
                 setTextColor(accent)
                 setPadding(0, dp(10), 0, 0)
                 setOnClickListener {
-                    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${app.packageName}")))
+                    launchSafely(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${app.packageName}")), "Android App Info could not be opened.")
                 }
             }
             row.addView(inspect)
@@ -558,7 +559,7 @@ class MainActivity : Activity() {
         panel("DEVICE", android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL, "Android " + android.os.Build.VERSION.RELEASE + " · API " + android.os.Build.VERSION.SDK_INT)
         action("Shizuku manager", "Connection and authorization") { renderShizuku() }
         action("README & quick guide", "Learn the features and safe usage") { renderGuide() }
-        panel("RAMFORGE", "Android System Manager", "Version 1.4.0 · Built for lightweight device monitoring.")
+        panel("RAMFORGE", "Android System Manager", "Version 1.5.1 · Built for lightweight device monitoring.")
     }
 
     private fun renderGuide() {
