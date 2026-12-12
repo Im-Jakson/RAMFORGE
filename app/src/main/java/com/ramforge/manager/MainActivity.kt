@@ -78,7 +78,7 @@ class MainActivity : Activity() {
             setTextColor(white)
         })
         shell.addView(TextView(this).apply {
-            text = "ANDROID SYSTEM MANAGER  •  v1.0.0"
+            text = "ANDROID SYSTEM MANAGER  •  v1.1.1"
             textSize = 9f
             letterSpacing = .16f
             setTextColor(accent)
@@ -134,7 +134,7 @@ class MainActivity : Activity() {
                     }
                 }
             }
-            nav.addView(button, LinearLayout.LayoutParams(0, dp(52), 1f))
+            navBar.addView(button, LinearLayout.LayoutParams(0, dp(52), 1f))
         }
         return navBar
     }
@@ -144,7 +144,7 @@ class MainActivity : Activity() {
         navBar.removeAllViews()
         listOf("Home", "RAM", "Apps", "Storage", "More").forEach { label ->
             val item = TextView(this).apply {
-                text = label
+                text = when (label) { "Home" -> "⌂\nHome"; "RAM" -> "◉\nRAM"; "Apps" -> "▦\nApps"; "Storage" -> "▤\nStorage"; else -> "⋯\nMore" }
                 gravity = Gravity.CENTER
                 textSize = 10f
                 setTextColor(if (currentPage == label) accent else Color.LTGRAY)
@@ -197,6 +197,7 @@ class MainActivity : Activity() {
     private fun renderRam() {
         currentPage = "RAM"
         content.removeAllViews()
+        refreshNav()
         heading("RAM monitor", "Live device-wide memory status")
         val m = readMemory()
         val pct = percent(m.availMem, m.totalMem)
@@ -234,6 +235,7 @@ class MainActivity : Activity() {
     private fun renderApps() {
         currentPage = "Apps"
         content.removeAllViews()
+        refreshNav()
         heading("Application analyzer", "Find apps and inspect before changing them")
         val search = EditText(this).apply {
             hint = "Search app name or package..."
@@ -310,6 +312,7 @@ class MainActivity : Activity() {
     private fun renderStorage() {
         currentPage = "Storage"
         content.removeAllViews()
+        refreshNav()
         heading("Storage manager", "Review storage without risking personal files")
         val stat = StatFs(Environment.getDataDirectory().path)
         val total = stat.totalBytes
@@ -332,6 +335,7 @@ class MainActivity : Activity() {
     private fun renderShizuku() {
         currentPage = "More"
         content.removeAllViews()
+        refreshNav()
         heading("Shizuku integration", "Permission and service status")
         val running = try { Shizuku.pingBinder() } catch (_: Exception) { false }
         val granted = try { running && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED } catch (_: Exception) { false }
@@ -348,16 +352,18 @@ class MainActivity : Activity() {
     private fun renderMore() {
         currentPage = "More"
         content.removeAllViews()
+        refreshNav()
         heading("More", "Project information and help")
         panel("DEVICE", android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL, "Android " + android.os.Build.VERSION.RELEASE + " · API " + android.os.Build.VERSION.SDK_INT)
         action("Shizuku manager", "Connection and authorization") { renderShizuku() }
         action("README & quick guide", "Learn the features and safe usage") { renderGuide() }
-        panel("RAMFORGE", "Android System Manager", "Version 1.0.0 · Built for lightweight device monitoring.")
+        panel("RAMFORGE", "Android System Manager", "Version 1.1.1 · Built for lightweight device monitoring.")
     }
 
     private fun renderGuide() {
         currentPage = "More"
         content.removeAllViews()
+        refreshNav()
         heading("README · Quick guide", "Feature overview and safe usage")
         panel("01 · RAM monitor", "Live availability", "Green: 40% or more available. Yellow: 20–39%. Red: below 20%.")
         panel("02 · App analyzer", "Search and filter", "Find installed apps by name or package and open Android App Info.")
