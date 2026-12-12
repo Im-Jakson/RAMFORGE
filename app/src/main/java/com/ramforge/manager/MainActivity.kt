@@ -316,15 +316,11 @@ class MainActivity : Activity() {
     }
 
 
+    @Suppress("DEPRECATION")
     private fun hasUsageAccess(): Boolean {
         return try {
             val ops = getSystemService(APP_OPS_SERVICE) as AppOpsManager
-            val mode = if (Build.VERSION.SDK_INT >= 29) {
-                ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), packageName)
-            } else {
-                @Suppress("DEPRECATION")
-                ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), packageName)
-            }
+            val mode = ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), packageName)
             mode == AppOpsManager.MODE_ALLOWED
         } catch (_: Exception) {
             false
