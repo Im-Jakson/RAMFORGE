@@ -7,12 +7,16 @@ class ShizukuDiagnosticService() : IRamforgeService.Stub() {
 
     override fun getMemoryReport(): String {
         return try {
-            val process = ProcessBuilder("sh", "-c", "dumpsys meminfo | head -n 120")
+            val process = ProcessBuilder("sh", "-c", "dumpsys meminfo")
                 .redirectErrorStream(true)
                 .start()
-            val output = process.inputStream.bufferedReader().use { it.readText() }
-            process.waitFor(8, TimeUnit.SECONDS)
-            process.destroy()
+            val output = process.inputStream.use { stream ->
+                val buffer = ByteArray(64 * 1024)
+                val count = stream.read(buffer)
+                if (count > 0) String(buffer, 0, count, Charsets.UTF_8) else ""
+            }
+            val completed = process.waitFor(8, TimeUnit.SECONDS)
+            if (!completed) process.destroyForcibly() else process.destroy()
             if (output.isBlank()) {
                 "Tidak ada keluaran dari dumpsys meminfo."
             } else {
