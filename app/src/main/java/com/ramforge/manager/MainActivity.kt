@@ -90,7 +90,7 @@ class MainActivity : Activity() {
                 handler.post {
                     shizukuReport = report
                     if (shizukuBindingRequested) {
-                        try { Shizuku.unbindUserService(shizukuServiceArgs, shizukuServiceConnection, true) } catch (_: Exception) {}
+                        try { Shizuku.unbindUserService(shizukuServiceArgs, this, true) } catch (_: Exception) {}
                         shizukuBindingRequested = false
                     }
                     if (currentPage == "More") renderShizuku()
