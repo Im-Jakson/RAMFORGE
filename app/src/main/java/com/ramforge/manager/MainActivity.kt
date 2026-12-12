@@ -26,6 +26,7 @@ import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
@@ -82,7 +83,7 @@ class MainActivity : Activity() {
             setTextColor(white)
         })
         shell.addView(TextView(this).apply {
-            text = "ANDROID SYSTEM MANAGER  •  v1.3.0"
+            text = "ANDROID SYSTEM MANAGER  •  v1.4.0"
             textSize = 9f
             letterSpacing = .16f
             setTextColor(accent)
@@ -283,25 +284,42 @@ class MainActivity : Activity() {
             apps.forEach { app ->
                 val system = (app.flags and ApplicationInfo.FLAG_SYSTEM) != 0
                 val row = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
                     setPadding(dp(13), dp(12), dp(13), dp(12))
                     background = rounded(glass, 17)
+                    isClickable = true
+                    isFocusable = true
                     setOnClickListener {
                         startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${app.packageName}")))
                     }
                 }
-                row.addView(TextView(this).apply {
+                val appIcon = ImageView(this).apply {
+                    try { setImageDrawable(pm.getApplicationIcon(app)) } catch (_: Exception) { setImageResource(android.R.drawable.sym_def_app_icon) }
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                }
+                row.addView(appIcon, LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginEnd = dp(12) })
+                val appInfo = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                appInfo.addView(TextView(this).apply {
                     text = pm.getApplicationLabel(app).toString()
                     textSize = 14f
                     typeface = Typeface.DEFAULT_BOLD
                     setTextColor(white)
                 })
-                row.addView(TextView(this).apply {
-                    text = app.packageName + if (system) "  •  SYSTEM" else "  •  USER"
-                    textSize = 10f
+                appInfo.addView(TextView(this).apply {
+                    text = app.packageName
+                    textSize = 9f
+                    setTextColor(Color.rgb(195,204,216))
+                    setPadding(0, dp(3), 0, 0)
+                })
+                appInfo.addView(TextView(this).apply {
+                    text = if (system) "SYSTEM APP" else "USER APP"
+                    textSize = 9f
+                    typeface = Typeface.DEFAULT_BOLD
                     setTextColor(if (system) Color.rgb(235,190,90) else accent)
                     setPadding(0, dp(3), 0, 0)
                 })
+                row.addView(appInfo, LinearLayout.LayoutParams(0, -2, 1f))
                 list.addView(row, bottomMargin(7))
             }
         }
@@ -378,17 +396,25 @@ class MainActivity : Activity() {
             val name = pm.getApplicationLabel(app).toString()
             val minutes = time / 60_000L
             val row = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(13), dp(12), dp(13), dp(12))
                 background = rounded(glass, 17)
             }
-            row.addView(TextView(this).apply {
+            val appIcon = ImageView(this).apply {
+                try { setImageDrawable(pm.getApplicationIcon(app)) } catch (_: Exception) { setImageResource(android.R.drawable.sym_def_app_icon) }
+                scaleType = ImageView.ScaleType.FIT_CENTER
+            }
+            row.addView(appIcon, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(12) })
+            val appInfo = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            appInfo.addView(TextView(this).apply {
                 text = name
                 textSize = 14f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(white)
             })
-            row.addView(detailText("${app.packageName} · recorded use: ${minutes} min / 7 days"))
+            appInfo.addView(detailText("${app.packageName} · recorded use: ${minutes} min / 7 days"))
+            row.addView(appInfo, LinearLayout.LayoutParams(0, -2, 1f))
             val inspect = TextView(this).apply {
                 text = "Review in Android App Info  ›"
                 textSize = 11f
@@ -472,7 +498,7 @@ class MainActivity : Activity() {
         panel("DEVICE", android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL, "Android " + android.os.Build.VERSION.RELEASE + " · API " + android.os.Build.VERSION.SDK_INT)
         action("Shizuku manager", "Connection and authorization") { renderShizuku() }
         action("README & quick guide", "Learn the features and safe usage") { renderGuide() }
-        panel("RAMFORGE", "Android System Manager", "Version 1.3.0 · Built for lightweight device monitoring.")
+        panel("RAMFORGE", "Android System Manager", "Version 1.4.0 · Built for lightweight device monitoring.")
     }
 
     private fun renderGuide() {
