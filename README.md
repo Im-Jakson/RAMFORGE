@@ -15,7 +15,9 @@ RAMFORGE is a lightweight Android utility for device-wide RAM monitoring, instal
 - **Shizuku integration:** detects whether the Shizuku service is running and whether RAMFORGE has permission.
 - **Device overview:** manufacturer, model, Android release and API level.
 - **Quick guide:** built-in feature and safety overview.
-- **Dark glass interface:** dark gradient surface, translucent-style panels, and floating bottom navigation.\n- **Android 15 layout handling:** applies system-bar insets so content and navigation remain clear of status and gesture/navigation areas.\n- **Settings fallback handling:** unsupported Android settings screens show a message instead of crashing the app.
+- **Dark glass interface:** dark gradient surface, translucent-style panels, and floating bottom navigation.
+- **Android 15 layout handling:** applies system-bar insets so content and navigation remain clear of status and gesture/navigation areas.
+- **Settings fallback handling:** unsupported Android settings screens show a message instead of crashing the app.
 
 ## Important technical notes
 - RAM readings are device-wide estimates from Android's ActivityManager.MemoryInfo. The 4 GB marketing capacity and memory reported by Android may differ because some memory is reserved.
@@ -37,9 +39,13 @@ RAMFORGE is a lightweight Android utility for device-wide RAM monitoring, instal
 ## Build
 GitHub Actions builds a debug APK on pushes to `main` and on manual workflow dispatch.
 
-Artifact name: `RAMFORGE-debug-v1.5.0`.
+Latest artifact: `RAMFORGE-debug-v1.5.1`.
+See the [latest successful GitHub Actions run](https://github.com/Im-Jakson/RAMFORGE/actions/runs/49037596636) to download the APK artifact.
 
-## Testing\nSee [TESTING.md](TESTING.md) for installation, feature checks, optional Usage Access testing, and safety expectations.\n\n## Requirements
+## Testing
+See [TESTING.md](TESTING.md) for installation, feature checks, optional Usage Access testing, and safety expectations.
+
+## Requirements
 - Android 8.0+ (API 26+)
 - JDK 17 for building
 - Shizuku is optional
