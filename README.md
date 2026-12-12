@@ -1,5 +1,5 @@
 # RAMFORGE
-**Android System Manager · v1.5.0**
+**Android System Manager · v1.5.1**
 
 RAMFORGE is a lightweight Android utility for device-wide RAM monitoring, installed-app discovery, storage review, and optional Shizuku connectivity.
 
@@ -15,7 +15,7 @@ RAMFORGE is a lightweight Android utility for device-wide RAM monitoring, instal
 - **Shizuku integration:** detects whether the Shizuku service is running and whether RAMFORGE has permission.
 - **Device overview:** manufacturer, model, Android release and API level.
 - **Quick guide:** built-in feature and safety overview.
-- **Dark glass interface:** dark gradient surface, translucent-style panels, and floating bottom navigation.
+- **Dark glass interface:** dark gradient surface, translucent-style panels, and floating bottom navigation.\n- **Android 15 layout handling:** applies system-bar insets so content and navigation remain clear of status and gesture/navigation areas.\n- **Settings fallback handling:** unsupported Android settings screens show a message instead of crashing the app.
 
 ## Important technical notes
 - RAM readings are device-wide estimates from Android's ActivityManager.MemoryInfo. The 4 GB marketing capacity and memory reported by Android may differ because some memory is reserved.
