@@ -1,5 +1,5 @@
 # RAMFORGE
-**Android System Manager · v1.1.1**
+**Android System Manager · v1.2.0**
 
 RAMFORGE is a lightweight Android utility for device-wide RAM monitoring, installed-app discovery, storage review, and optional Shizuku connectivity.
 
@@ -8,6 +8,7 @@ RAMFORGE is a lightweight Android utility for device-wide RAM monitoring, instal
 - **Availability status:** Very Comfortable (40%+ available), Moderate (20–39%), Critical (below 20%).
 - **Visual memory meter:** percentage, progress indicator, available memory and estimated used memory.
 - **Application analyzer:** search by app name or package name; filter All, User, and System apps; open Android App Info.
+- **Smart App Review:** optional Usage Access report for launchable user apps with under one minute of recorded foreground use in the last seven days. Suggestions are manual-review only.
 - **Storage manager:** internal data-partition used/free capacity estimate plus shortcuts to Android storage and app-management settings.
 - **Shizuku integration:** detects whether the Shizuku service is running and whether RAMFORGE has permission.
 - **Device overview:** manufacturer, model, Android release and API level.
@@ -18,21 +19,23 @@ RAMFORGE is a lightweight Android utility for device-wide RAM monitoring, instal
 - RAM readings are device-wide estimates from Android's ActivityManager.MemoryInfo. The 4 GB marketing capacity and memory reported by Android may differ because some memory is reserved.
 - Per-app RAM attribution is not reliably available to ordinary apps on every Android version.
 - The app list uses Android package visibility permission.
+- Smart App Review requires the user to enable Android Usage Access manually. Usage records can be incomplete; low usage is not proof an app is unnecessary.
 - Storage review opens Android Settings. RAMFORGE does not bulk-delete cache or app data.
-- Shizuku is currently used for connection and permission status only. Direct package disable/enable is not included in this build.
+- Shizuku is currently used for connection and permission status only. Direct package disable/enable is not included. Direct package disable/enable is not included in this build.
 - No aggressive background-process killer is provided. Android's memory manager already reclaims memory; repeated force-stopping can make apps reload and use more battery.
 
 ## Safe usage
 1. Open Home or RAM to review available memory.
 2. Use App Analyzer to search an app and inspect its Android App Info.
-3. Review cache and app data separately in Android Settings. Clearing data can remove accounts, settings, downloads, and game progress.
-4. If using Shizuku, install and start its official app separately, then grant RAMFORGE permission only if desired.
-5. Do not disable unfamiliar system packages or core phone services.
+3. Optionally enable Usage Access and open Smart App Review. Treat every result as a suggestion to investigate, not an instruction to uninstall.
+4. Review cache and app data separately in Android Settings. Clearing data can remove accounts, settings, downloads, and game progress.
+5. If using Shizuku, install and start its official app separately, then grant RAMFORGE permission only if desired.
+6. Do not disable unfamiliar system packages or core phone services.
 
 ## Build
 GitHub Actions builds a debug APK on pushes to `main` and on manual workflow dispatch.
 
-Artifact name: `RAMFORGE-debug-v1.1.1`.
+Artifact name: `RAMFORGE-debug-v1.2.0`.
 
 ## Requirements
 - Android 8.0+ (API 26+)
