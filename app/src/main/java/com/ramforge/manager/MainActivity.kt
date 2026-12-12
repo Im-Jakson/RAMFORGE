@@ -34,7 +34,7 @@ class MainActivity : Activity() {
         val shell = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(24), dp(18), dp(12))
-            setBackgroundColor(background)
+            setBackgroundColor(this@MainActivity.background)
         }
         shell.addView(TextView(this).apply {
             text = "RAMFORGE  /  ANDROID SYSTEM MANAGER"
