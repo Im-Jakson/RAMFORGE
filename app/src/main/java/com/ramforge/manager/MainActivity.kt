@@ -49,6 +49,7 @@ class MainActivity : Activity() {
     private lateinit var navBar: LinearLayout
     private var appQuery = ""
     private var appFilter = "ALL"
+    private var appSort = "NAME"
     private val refreshRam = object : Runnable {
         override fun run() {
             if (currentPage == "Home" || currentPage == "RAM") updateRamCards()
@@ -268,21 +269,73 @@ class MainActivity : Activity() {
             filters.addView(b, LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginEnd = dp(5) })
         }
         content.addView(filters, bottomMargin())
+        val sortRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        listOf("NAME" to "A–Z", "MOST" to "Most used", "LEAST" to "Least used").forEach { (key, title) ->
+            val sortButton = TextView(this).apply {
+                text = title
+                gravity = Gravity.CENTER
+                textSize = 10f
+                setTextColor(if (appSort == key) accent else white)
+                setPadding(dp(10), dp(9), dp(10), dp(9))
+                background = rounded(glass, 15)
+                setOnClickListener { appSort = key; renderApps() }
+            }
+            sortRow.addView(sortButton, LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginEnd = dp(5) })
+        }
+        val refreshButton = TextView(this).apply {
+            text = "↻ Refresh"
+            gravity = Gravity.CENTER
+            textSize = 10f
+            setTextColor(accent)
+            setPadding(dp(9), dp(9), dp(9), dp(9))
+            background = rounded(glassSoft, 15)
+            setOnClickListener { renderApps() }
+        }
+        sortRow.addView(refreshButton)
+        content.addView(sortRow, bottomMargin())
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(list)
         fun populate(query: String) {
             list.removeAllViews()
             val pm = packageManager
-            val apps = pm.getInstalledApplications(0)
+            val installed = pm.getInstalledApplications(0)
+            val userCount = installed.count { (it.flags and ApplicationInfo.FLAG_SYSTEM) == 0 }
+            val systemCount = installed.size - userCount
+            val usage = if (hasUsageAccess()) {
+                try {
+                    val now = System.currentTimeMillis()
+                    (getSystemService(USAGE_STATS_SERVICE) as UsageStatsManager)
+                        .queryAndAggregateUsageStats(now - 7L * 24L * 60L * 60L * 1000L, now)
+                } catch (_: Exception) { emptyMap() }
+            } else emptyMap()
+            val apps = installed
                 .filter { app ->
                     val system = (app.flags and ApplicationInfo.FLAG_SYSTEM) != 0
                     (appFilter == "ALL" || (appFilter == "SYSTEM" && system) || (appFilter == "USER" && !system)) &&
                     (pm.getApplicationLabel(app).toString().contains(query, true) || app.packageName.contains(query, true))
                 }
-                .sortedBy { pm.getApplicationLabel(it).toString().lowercase(Locale.ROOT) }
-            list.addView(detailText("${apps.size} applications found"), bottomMargin())
+                .sortedWith(when (appSort) {
+                    "MOST" -> compareByDescending<ApplicationInfo> { usage[it.packageName]?.totalTimeInForeground ?: 0L }
+                        .thenBy { pm.getApplicationLabel(it).toString().lowercase(Locale.ROOT) }
+                    "LEAST" -> compareBy<ApplicationInfo> { usage[it.packageName]?.totalTimeInForeground ?: 0L }
+                        .thenBy { pm.getApplicationLabel(it).toString().lowercase(Locale.ROOT) }
+                    else -> compareBy { pm.getApplicationLabel(it).toString().lowercase(Locale.ROOT) }
+                })
+            val countLine = if (hasUsageAccess()) {
+                "${apps.size} shown · ${userCount} user · ${systemCount} system · usage: last 7 days"
+            } else {
+                "${apps.size} shown · ${userCount} user · ${systemCount} system · enable Usage Access for usage sorting"
+            }
+            list.addView(detailText(countLine), bottomMargin())
             apps.forEach { app ->
                 val system = (app.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+                val time = usage[app.packageName]?.totalTimeInForeground ?: 0L
+                val usageLabel = if (hasUsageAccess()) {
+                    val mins = time / 60_000L
+                    val hours = mins / 60L
+                    if (hours > 0) " · recorded use: ${hours}h ${mins % 60}m / 7d"
+                    else " · recorded use: ${mins}m / 7d"
+                } else ""
                 val row = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
@@ -313,9 +366,8 @@ class MainActivity : Activity() {
                     setPadding(0, dp(3), 0, 0)
                 })
                 appInfo.addView(TextView(this).apply {
-                    text = if (system) "SYSTEM APP" else "USER APP"
+                    text = (if (system) "SYSTEM APP" else "USER APP") + usageLabel
                     textSize = 9f
-                    typeface = Typeface.DEFAULT_BOLD
                     setTextColor(if (system) Color.rgb(235,190,90) else accent)
                     setPadding(0, dp(3), 0, 0)
                 })
