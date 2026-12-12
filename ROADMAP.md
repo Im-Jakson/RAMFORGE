@@ -1,15 +1,18 @@
 # RAMFORGE Development Roadmap
 
-## Verified baseline — v1.5.0
-- [x] v1.4.0 and v1.5.0 debug builds completed successfully; v1.5.0 artifact confirmed.
-- [x] App analyzer sorting, usage time, counts, and refresh.
+## Verified baseline — v1.5.1
+- [x] v1.5.1 debug build completed successfully in GitHub Actions.
+- [x] Debug APK artifact `RAMFORGE-debug-v1.5.1` confirmed (about 2.32 MB).
+- [x] Android Lint report artifact `RAMFORGE-lint-v1.5.1` confirmed.
+- [x] README and test guide aligned with the v1.5.1 artifact name.
+- [ ] Install and test on a physical Android device (realme C51 / Android 15).
 
 ## v1.5.1 — Android 15 and QA hardening
 - [x] Apply system-bar insets for edge-to-edge Android 15 layouts.
 - [x] Add safe fallbacks for Android Settings intents.
 - [x] Run Android Lint in CI and upload its report.
 - [x] Add a manual APK test guide.
-- [ ] Verify clean v1.5.1 build, APK, and lint report.
+- [x] Verify clean v1.5.1 build, APK, and lint report.
 
 ## Historical baseline — v1.4.0
 - [x] Live device-wide RAM monitor and availability status.
@@ -33,8 +36,8 @@
 ## Final readiness
 - [x] Review permission declarations; Android 15 system-bar layout hardening added (device testing still required).
 - [x] Remove duplicate documentation and verify README against actual behavior.
-- [ ] Verify all navigation and settings shortcuts.
-- [ ] Run a clean GitHub Actions build and confirm APK artifact exists.
+- [ ] Verify all navigation and settings shortcuts on a physical device.
+- [x] Run a clean GitHub Actions build and confirm APK artifact exists.
 - [x] Publish a concise test guide and known limitations.
 
 ## Safety scope
