@@ -1,5 +1,5 @@
 # RAMFORGE
-**Android System Manager · v1.5.1**
+**Android System Manager · v1.6.0**
 
 RAMFORGE is a lightweight Android utility for device-wide RAM monitoring, installed-app discovery, storage review, and optional Shizuku connectivity.
 
@@ -11,7 +11,7 @@ RAMFORGE is a lightweight Android utility for device-wide RAM monitoring, instal
 - **Per-app usage detail:** optionally shows approximate foreground time over the last seven days when Usage Access is enabled.
 - **App list summary and refresh:** displays user/system app counts and lets you refresh the installed-app list.
 - **Smart App Review:** optional Usage Access report for launchable user apps with under one minute of recorded foreground use in the last seven days, with app icons for easier identification. Suggestions are manual-review only.
-- **Storage manager:** visual used-space meter with green/yellow/red capacity guidance, internal data-partition used/free estimate, and shortcuts to Android storage and app-management settings.
+- **Storage manager:** visual used-space meter, plus a user-selected folder scanner that reports largest and older files without deleting anything. Android folder-access restrictions apply.
 - **Shizuku integration:** detects whether the Shizuku service is running and whether RAMFORGE has permission.
 - **Device overview:** manufacturer, model, Android release and API level.
 - **Quick guide:** built-in feature and safety overview.
@@ -39,8 +39,12 @@ RAMFORGE is a lightweight Android utility for device-wide RAM monitoring, instal
 ## Build
 GitHub Actions builds a debug APK on pushes to `main` and on manual workflow dispatch.
 
-Latest artifact: `RAMFORGE-debug-v1.5.1`.
-See the [latest successful GitHub Actions run](https://github.com/Im-Jakson/RAMFORGE/actions/runs/49037596636) to download the APK artifact.
+Latest artifact: `RAMFORGE-debug-v1.6.0`.
+See the [latest successful GitHub Actions run](https://github.com/Im-Jakson/RAMFORGE/actions/runs/49040008640) to download the APK artifact.
+
+## File scan limitations
+- The file scanner uses Android's system folder picker and can inspect only the folder tree the user explicitly selects.
+- On Android 11+, the system may block selecting storage roots, Downloads, `Android/data`, and `Android/obb`. The scanner is read-only and does not delete or modify files.
 
 ## Testing
 See [TESTING.md](TESTING.md) for installation, feature checks, optional Usage Access testing, and safety expectations.
