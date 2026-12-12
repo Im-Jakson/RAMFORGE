@@ -330,7 +330,8 @@ class MainActivity : Activity() {
             val apps = installed
                 .filter { app ->
                     val system = (app.flags and ApplicationInfo.FLAG_SYSTEM) != 0
-                    (appFilter == "ALL" || (appFilter == "SYSTEM" && system) || (appFilter == "USER" && !system)) &&
+                    (appFilter == "ALL" || (appFilter == "SYSTEM" && system) || (appFilter == "USER" && !system) ||
+                        (appFilter == "UNUSED" && !system && pm.getLaunchIntentForPackage(app.packageName) != null && usageEnabled && usage.containsKey(app.packageName) && (usage[app.packageName]?.totalTimeInForeground ?: 0L) < 60_000L)) &&
                     (pm.getApplicationLabel(app).toString().contains(query, true) || app.packageName.contains(query, true))
                 }
                 .sortedWith(when (appSort) {
