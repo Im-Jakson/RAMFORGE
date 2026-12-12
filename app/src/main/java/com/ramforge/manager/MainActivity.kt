@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.ActivityManager
 import android.app.AppOpsManager
 import android.app.usage.UsageStatsManager
+import android.app.usage.UsageStats
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -52,6 +53,10 @@ class MainActivity : Activity() {
     private var appQuery = ""
     private var appFilter = "ALL"
     private var appSort = "NAME"
+    private var language = "id"
+    private var cachedApps: List<ApplicationInfo>? = null
+    private var cachedUsage: Map<String, UsageStats> = emptyMap()
+    private var usageCacheLoaded = false
     private val refreshRam = object : Runnable {
         override fun run() {
             if (currentPage == "Home" || currentPage == "RAM") updateRamCards()
@@ -65,6 +70,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        language = getSharedPreferences("ramforge", MODE_PRIVATE).getString("language", "id") ?: "id"
         window.statusBarColor = bg
         window.navigationBarColor = bg
         window.decorView.systemUiVisibility = 0
@@ -86,7 +92,7 @@ class MainActivity : Activity() {
             setTextColor(white)
         })
         shell.addView(TextView(this).apply {
-            text = "ANDROID SYSTEM MANAGER  •  v1.5.1"
+            text = "ANDROID SYSTEM MANAGER  •  v1.6.0"
             textSize = 9f
             letterSpacing = .16f
             setTextColor(accent)
@@ -251,10 +257,10 @@ class MainActivity : Activity() {
         currentPage = "Apps"
         content.removeAllViews()
         refreshNav()
-        heading("Application analyzer", "Find apps and inspect before changing them")
-        action("Open Smart App Review", "Review low-usage user apps (requires Usage Access)") { renderSmartReview() }
+        heading(tr("Analisis aplikasi", "Application analyzer"), tr("Cari aplikasi dan periksa sebelum mengubahnya", "Find apps and inspect before changing them"))
+        action(tr("Tinjauan aplikasi jarang digunakan", "Unused app review"), tr("Temukan aplikasi yang hampir tidak pernah dibuka", "Find apps that are rarely opened")) { appFilter = "UNUSED"; renderApps() }
         val search = EditText(this).apply {
-            hint = "Search app name or package..."
+            hint = tr("Cari nama aplikasi atau package...", "Search app name or package...")
             setSingleLine(true)
             textSize = 14f
             setTextColor(white)
@@ -264,9 +270,9 @@ class MainActivity : Activity() {
         }
         content.addView(search, bottomMargin())
         val filters = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        listOf("ALL", "USER", "SYSTEM").forEach { filter ->
+        listOf("ALL", "USER", "SYSTEM", "UNUSED").forEach { filter ->
             val b = TextView(this).apply {
-                text = filter
+                text = when (filter) { "ALL" -> tr("SEMUA", "ALL"); "USER" -> tr("PENGGUNA", "USER"); "SYSTEM" -> tr("SISTEM", "SYSTEM"); else -> tr("JARANG DIPAKAI", "UNUSED") }
                 gravity = Gravity.CENTER
                 textSize = 11f
                 setTextColor(if (appFilter == filter) accent else white)
@@ -291,30 +297,34 @@ class MainActivity : Activity() {
             sortRow.addView(sortButton, LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginEnd = dp(5) })
         }
         val refreshButton = TextView(this).apply {
-            text = "↻ Refresh"
+            text = "↻ " + tr("Muat ulang", "Refresh")
             gravity = Gravity.CENTER
             textSize = 10f
             setTextColor(accent)
             setPadding(dp(9), dp(9), dp(9), dp(9))
             background = rounded(glassSoft, 15)
-            setOnClickListener { renderApps() }
+            setOnClickListener { cachedApps = null; usageCacheLoaded = false; renderApps() }
         }
         sortRow.addView(refreshButton)
         content.addView(sortRow, bottomMargin())
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(list)
         val pm = packageManager
-        val installed = pm.getInstalledApplications(0)
+        if (cachedApps == null) cachedApps = pm.getInstalledApplications(0)
+        val installed = cachedApps ?: emptyList()
+        if (!usageCacheLoaded) {
+            cachedUsage = if (hasUsageAccess()) {
+                try {
+                    val now = System.currentTimeMillis()
+                    (getSystemService(USAGE_STATS_SERVICE) as UsageStatsManager).queryAndAggregateUsageStats(now - 7L * 24L * 60L * 60L * 1000L, now)
+                } catch (_: Exception) { emptyMap() }
+            } else emptyMap()
+            usageCacheLoaded = true
+        }
         val userCount = installed.count { (it.flags and ApplicationInfo.FLAG_SYSTEM) == 0 }
         val systemCount = installed.size - userCount
         val usageEnabled = hasUsageAccess()
-        val usage = if (usageEnabled) {
-            try {
-                val now = System.currentTimeMillis()
-                (getSystemService(USAGE_STATS_SERVICE) as UsageStatsManager)
-                    .queryAndAggregateUsageStats(now - 7L * 24L * 60L * 60L * 1000L, now)
-            } catch (_: Exception) { emptyMap() }
-        } else emptyMap()
+        val usage = cachedUsage
         fun populate(query: String) {
             list.removeAllViews()
             val apps = installed
@@ -410,7 +420,7 @@ class MainActivity : Activity() {
         currentPage = "Apps"
         content.removeAllViews()
         refreshNav()
-        heading("Smart App Review", "Usage-based suggestions · last 7 days")
+        heading(tr("Tinjauan aplikasi", "Smart App Review"), tr("Saran berdasarkan penggunaan · 7 hari terakhir", "Usage-based suggestions · last 7 days"))
         note("This is a review assistant, not a RAM cleaner. Low recorded use does not mean an app is unnecessary. Do not remove apps you do not recognize.")
         if (!hasUsageAccess()) {
             panel("USAGE ACCESS", "NOT ENABLED", "Android requires a separate permission so RAMFORGE can read approximate app foreground-time totals. This data stays on your device.", Color.rgb(235,190,60))
@@ -555,11 +565,12 @@ class MainActivity : Activity() {
         currentPage = "More"
         content.removeAllViews()
         refreshNav()
-        heading("More", "Project information and help")
+        heading(tr("Lainnya", "More"), tr("Informasi aplikasi dan bantuan", "Project information and help"))
         panel("DEVICE", android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL, "Android " + android.os.Build.VERSION.RELEASE + " · API " + android.os.Build.VERSION.SDK_INT)
         action("Shizuku manager", "Connection and authorization") { renderShizuku() }
         action("README & quick guide", "Learn the features and safe usage") { renderGuide() }
-        panel("RAMFORGE", "Android System Manager", "Version 1.5.1 · Built for lightweight device monitoring.")
+        panel("RAMFORGE", "Android System Manager", "Version 1.6.0 · Built for lightweight device monitoring.")
+        action(tr("Bahasa / Language", "Language / Bahasa"), tr("Pilih bahasa tampilan aplikasi", "Choose the app display language")) { toggleLanguage() }
     }
 
     private fun renderGuide() {
@@ -574,6 +585,15 @@ class MainActivity : Activity() {
         panel("05 · Shizuku", "Optional advanced access", "Start Shizuku separately, then authorize RAMFORGE if you choose.")
         panel("Safety notice", "No aggressive RAM booster", "Android controls memory reclamation. Disabling essential packages can break device functions.")
     }
+
+    private fun toggleLanguage() {
+        language = if (language == "id") "en" else "id"
+        getSharedPreferences("ramforge", MODE_PRIVATE).edit().putString("language", language).apply()
+        renderMore()
+        toast(if (language == "id") "Bahasa diubah ke Indonesia" else "Language changed to English")
+    }
+
+    private fun tr(indonesian: String, english: String): String = if (language == "id") indonesian else english
 
     private fun launchSafely(intent: Intent, message: String) {
         try {
