@@ -34,6 +34,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.documentfile.provider.DocumentFile
 import rikka.shizuku.Shizuku
 import java.util.Locale
 
@@ -57,6 +58,9 @@ class MainActivity : Activity() {
     private var cachedApps: List<ApplicationInfo>? = null
     private var cachedUsage: Map<String, UsageStats> = emptyMap()
     private var usageCacheLoaded = false
+    private var selectedTreeUri: Uri? = null
+    private var fileScanRunning = false
+    private data class ScannedFile(val name: String, val size: Long, val modified: Long, val location: String)
     private val refreshRam = object : Runnable {
         override fun run() {
             if (currentPage == "Home" || currentPage == "RAM") updateRamCards()
@@ -115,6 +119,23 @@ class MainActivity : Activity() {
         ViewCompat.requestApplyInsets(shell)
         renderHome()
         handler.post(refreshRam)
+    }
+
+    @Deprecated("Deprecated in Android API; retained for the system document picker callback")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 7001 && resultCode == RESULT_OK) {
+            val uri = data?.data ?: return
+            val flags = data.flags and (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            try {
+                contentResolver.takePersistableUriPermission(uri, flags)
+                selectedTreeUri = uri
+                renderStorage()
+                scanSelectedFolder(uri)
+            } catch (_: Exception) {
+                toast(tr("Izin folder tidak dapat disimpan.", "Could not retain folder access."))
+            }
+        }
     }
 
     override fun onDestroy() {
@@ -534,15 +555,109 @@ class MainActivity : Activity() {
         storageCard.addView(detailText(if (usedPct >= 90) "Storage is nearly full. Review large files and app downloads carefully." else if (usedPct >= 80) "Storage is getting full. Review items you recognize before removing anything." else "Storage usage is within a comfortable range."))
         content.addView(storageCard, bottomMargin())
         panel("AVAILABLE STORAGE", formatBytes(free), "Free space reported for the shared data partition.")
-        action("Open device storage", "View Android storage usage") {
-            launchSafely(Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS), "Storage settings are unavailable on this device.")
+        action(tr("Pilih folder untuk diperiksa", "Choose a folder to scan"), tr("Cari file besar dan file lama di folder yang kamu pilih", "Find large and old files inside a folder you choose")) {
+            openFolderPicker()
         }
-        action("Manage installed apps", "Inspect app storage, cache, and data individually") {
-            launchSafely(Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS), "App management settings are unavailable on this device.")
+        action(tr("Buka pengaturan penyimpanan", "Open device storage"), tr("Lihat penggunaan penyimpanan Android", "View Android storage usage")) {
+            launchSafely(Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS), tr("Pengaturan penyimpanan tidak tersedia.", "Storage settings are unavailable."))
         }
-        panel("Cache", "Temporary app files", "May usually be cleared from Android App Info when an app is misbehaving or using excessive cache.")
-        panel("App data", "Personal app information", "Clearing data may remove logins, settings, downloads, and game progress. Review carefully.")
-        note("Bulk cache/data deletion is not enabled. RAMFORGE keeps destructive storage actions under Android's own confirmation screens.")
+        action(tr("Kelola aplikasi", "Manage installed apps"), tr("Periksa penyimpanan aplikasi satu per satu", "Inspect app storage individually")) {
+            launchSafely(Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS), tr("Pengaturan aplikasi tidak tersedia.", "App management settings are unavailable."))
+        }
+        panel(tr("Cache", "Cache"), tr("File sementara aplikasi", "Temporary app files"), tr("Periksa melalui Info Aplikasi Android sebelum menghapus.", "Review through Android App Info before clearing."))
+        panel(tr("Data aplikasi", "App data"), tr("Data pribadi aplikasi", "Personal app information"), tr("Menghapus data dapat menghilangkan akun, pengaturan, unduhan, dan progres game.", "Clearing data may remove accounts, settings, downloads, and game progress."))
+        note(tr("RAMFORGE hanya memindai folder yang kamu pilih. Tidak ada file yang dihapus otomatis.", "RAMFORGE scans only the folder you choose. No files are deleted automatically."))
+        selectedTreeUri?.let { uri ->
+            action(tr("Pindai ulang folder terpilih", "Rescan selected folder"), tr("Baca ulang daftar file", "Read the file list again")) { scanSelectedFolder(uri) }
+        }
+    }
+
+    private fun openFolderPicker() {
+        try {
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                    Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+            )
+            startActivityForResult(intent, 7001)
+        } catch (_: Exception) {
+            toast(tr("Pemilih folder tidak tersedia di perangkat ini.", "Folder picker is unavailable on this device."))
+        }
+    }
+
+    private fun scanSelectedFolder(uri: Uri) {
+        if (fileScanRunning) {
+            toast(tr("Pemindaian sedang berlangsung.", "A scan is already running."))
+            return
+        }
+        fileScanRunning = true
+        panel(tr("PEMINDAIAN FILE", "FILE SCAN"), tr("Sedang memeriksa...", "Scanning..."), tr("Pemindaian dibatasi agar tetap ringan.", "The scan is bounded to keep it lightweight."))
+        Thread {
+            var fileCount = 0
+            var folderCount = 0
+            var visited = 0
+            val largest = mutableListOf<ScannedFile>()
+            val oldFiles = mutableListOf<ScannedFile>()
+            val cutoff = System.currentTimeMillis() - 180L * 24L * 60L * 60L * 1000L
+            try {
+                val root = DocumentFile.fromTreeUri(this, uri)
+                    ?: throw IllegalStateException("Folder unavailable")
+                val queue = java.util.ArrayDeque<Pair<DocumentFile, Int>>()
+                queue.add(root to 0)
+                while (queue.isNotEmpty() && visited < 4000) {
+                    val (dir, depth) = queue.removeFirst()
+                    if (depth > 10) continue
+                    val children = try { dir.listFiles() } catch (_: Exception) { emptyArray() }
+                    for (item in children) {
+                        if (visited++ >= 4000) break
+                        if (item.isDirectory) {
+                            folderCount++
+                            if (depth < 10) queue.add(item to depth + 1)
+                        } else if (item.isFile) {
+                            fileCount++
+                            val entry = ScannedFile(
+                                item.name ?: tr("Tanpa nama", "Unnamed file"),
+                                item.length().coerceAtLeast(0L),
+                                item.lastModified(),
+                                item.uri.toString()
+                            )
+                            if (entry.size > 0L) {
+                                largest.add(entry)
+                                if (largest.size > 25) {
+                                    largest.sortByDescending { it.size }
+                                    while (largest.size > 15) largest.removeAt(largest.lastIndex)
+                                }
+                            }
+                            if (entry.modified > 0L && entry.modified < cutoff && oldFiles.size < 30) oldFiles.add(entry)
+                        }
+                    }
+                }
+            } catch (_: Exception) {
+                handler.post {
+                    fileScanRunning = false
+                    toast(tr("Folder tidak dapat dibaca. Coba pilih folder lain.", "Could not read this folder. Try another folder."))
+                    renderStorage()
+                }
+                return@Thread
+            }
+            largest.sortByDescending { it.size }
+            oldFiles.sortBy { it.modified }
+            handler.post {
+                fileScanRunning = false
+                renderStorage()
+                panel(tr("HASIL PEMINDAIAN", "SCAN RESULTS"), "$fileCount " + tr("file ·", "files ·") + " $folderCount " + tr("folder", "folders"), if (visited >= 4000) tr("Batas 4.000 item tercapai. Pindai subfolder secara terpisah untuk hasil lebih lengkap.", "The 4,000-item limit was reached. Scan subfolders separately for more complete results.") else tr("Selesai memeriksa folder yang dipilih.", "Finished scanning the selected folder."))
+                heading(tr("File berukuran terbesar", "Largest files"), tr("Hanya daftar informasi; tidak ada file yang diubah.", "Information only; no files were changed."))
+                if (largest.isEmpty()) panel(tr("TIDAK ADA DATA", "NO DATA"), tr("Tidak ditemukan file berukuran", "No measurable files found"), tr("Folder mungkin kosong atau penyedia file tidak melaporkan ukuran.", "The folder may be empty or its provider may not report file sizes."))
+                largest.take(10).forEach { file ->
+                    panel(file.name, formatBytes(file.size), tr("Lokasi dipilih pengguna · ", "User-selected location · ") + file.location.takeLast(48))
+                }
+                heading(tr("File lama (lebih dari 180 hari)", "Older files (over 180 days)"), tr("Periksa manual sebelum memindahkan atau menghapus.", "Review manually before moving or deleting."))
+                if (oldFiles.isEmpty()) panel(tr("BELUM ADA TEMUAN", "NO MATCHES"), tr("Tidak ada file lama terdeteksi", "No older files detected"), tr("Tanggal modifikasi tidak tersedia atau semua file masih baru.", "Modification dates may be unavailable or all files are recent."))
+                oldFiles.take(10).forEach { file ->
+                    panel(file.name, formatBytes(file.size), tr("Terakhir diubah: ", "Last modified: ") + java.text.DateFormat.getDateInstance().format(java.util.Date(file.modified)))
+                }
+                note(tr("Batas Android: folder root penyimpanan, Download, Android/data, dan Android/obb mungkin tidak dapat dipilih atau dibaca melalui pemilih folder. Pemindaian hanya mencakup folder yang kamu izinkan.", "Android restrictions may prevent selecting or reading storage roots, Downloads, Android/data, and Android/obb. The scan covers only folders you authorize."))
+            }
+        }.start()
     }
 
     private fun renderShizuku() {
