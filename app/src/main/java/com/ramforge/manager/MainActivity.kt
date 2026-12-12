@@ -525,9 +525,12 @@ class MainActivity : Activity() {
     }
 
     private fun updateRamCards() {
-        if (!::ramValue.isInitialized || !::ramDetail.isInitialized || !::ramProgress.isInitialized) return
         val m = readMemory()
         val pct = percent(m.availMem, m.totalMem)
+        homeRamGauge?.setPercent(pct)
+        homeRamUsed?.text = formatBytes((m.totalMem - m.availMem).coerceAtLeast(0L))
+        homeRamAvailable?.text = formatBytes(m.availMem)
+        if (!::ramValue.isInitialized || !::ramDetail.isInitialized || !::ramProgress.isInitialized) return
         ramValue.text = "$pct%"
         ramDetail.text = "${formatBytes(m.availMem)} available of ${formatBytes(m.totalMem)} total"
         ramProgress.progress = pct
