@@ -82,7 +82,7 @@ class MainActivity : Activity() {
             setTextColor(white)
         })
         shell.addView(TextView(this).apply {
-            text = "ANDROID SYSTEM MANAGER  •  v1.2.0"
+            text = "ANDROID SYSTEM MANAGER  •  v1.3.0"
             textSize = 9f
             letterSpacing = .16f
             setTextColor(accent)
@@ -416,7 +416,25 @@ class MainActivity : Activity() {
         val free = stat.availableBytes
         val used = (total - free).coerceAtLeast(0L)
         val usedPct = if (total > 0L) ((used * 100L) / total).toInt() else 0
-        panel("INTERNAL STORAGE USED", "$usedPct%", formatBytes(used) + " used of " + formatBytes(total))
+        val storageCard = glassCard()
+        storageCard.addView(label("INTERNAL DATA PARTITION"))
+        storageCard.addView(valueText("$usedPct% used"))
+        val storageProgress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progress = usedPct
+            progressTintList = android.content.res.ColorStateList.valueOf(
+                when {
+                    usedPct >= 90 -> Color.rgb(235, 85, 85)
+                    usedPct >= 80 -> Color.rgb(235, 190, 60)
+                    else -> Color.rgb(55, 195, 130)
+                }
+            )
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(Color.argb(100, 255, 255, 255))
+        }
+        storageCard.addView(storageProgress, LinearLayout.LayoutParams(-1, dp(8)).apply { topMargin = dp(10) })
+        storageCard.addView(detailText("${formatBytes(used)} used of ${formatBytes(total)} total"))
+        storageCard.addView(detailText(if (usedPct >= 90) "Storage is nearly full. Review large files and app downloads carefully." else if (usedPct >= 80) "Storage is getting full. Review items you recognize before removing anything." else "Storage usage is within a comfortable range."))
+        content.addView(storageCard, bottomMargin())
         panel("AVAILABLE STORAGE", formatBytes(free), "Free space reported for the shared data partition.")
         action("Open device storage", "View Android storage usage") {
             startActivity(Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS))
@@ -454,7 +472,7 @@ class MainActivity : Activity() {
         panel("DEVICE", android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL, "Android " + android.os.Build.VERSION.RELEASE + " · API " + android.os.Build.VERSION.SDK_INT)
         action("Shizuku manager", "Connection and authorization") { renderShizuku() }
         action("README & quick guide", "Learn the features and safe usage") { renderGuide() }
-        panel("RAMFORGE", "Android System Manager", "Version 1.2.0 · Built for lightweight device monitoring.")
+        panel("RAMFORGE", "Android System Manager", "Version 1.3.0 · Built for lightweight device monitoring.")
     }
 
     private fun renderGuide() {
