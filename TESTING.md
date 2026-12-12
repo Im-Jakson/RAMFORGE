@@ -14,7 +14,9 @@
 - Tap Refresh and confirm the list returns without losing the selected search/filter/sort.
 - Tap an app and confirm Android App Info opens.
 - Open Storage and test both Android Settings shortcuts.
-- Open More, then Shizuku manager. Confirm the page reports service and authorization state without requiring Shizuku.
+- Open More → Shizuku diagnostics. Confirm service and authorization status appear even when Shizuku is not installed.
+- If Shizuku is available, start it and grant RAMFORGE permission. Run the read-only memory diagnostics and confirm a report appears; no app state should be changed.
+- Open Storage → choose a folder to scan. Confirm the file picker opens, file totals and largest/older-file lists appear, and no files are modified.
 
 ## Optional Usage Access checks
 1. Open Apps → Smart App Review.
