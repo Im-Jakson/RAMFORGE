@@ -12,11 +12,11 @@
 - [x] GitHub Actions debug APK build verified; artifact: RAMFORGE-debug-v1.4.0.
 
 ## v1.5.0 — Application analyzer refinement
-- [ ] Add app list sorting (name, most used, least used).
-- [ ] Show per-app recorded foreground time when Usage Access is enabled.
-- [ ] Show total/user/system app counts.
-- [ ] Add an explicit refresh action for the installed-app list.
-- [ ] Keep search/filter/sort selections stable while refreshing.
+- [x] Add app list sorting (name, most used, least used).
+- [x] Show per-app recorded foreground time when Usage Access is enabled.
+- [x] Show total/user/system app counts.
+- [x] Add an explicit refresh action for the installed-app list.
+- [x] Keep search/filter/sort selections stable while refreshing.
 - [ ] Verify Android build and inspect uploaded APK artifact.
 
 ## Final readiness
