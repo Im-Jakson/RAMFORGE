@@ -1,11 +1,13 @@
 # RAMFORGE — Quick Test Guide
 
 ## Install
-1. Download the latest debug APK from the GitHub Actions artifact named `RAMFORGE-debug-v1.5.1`.
+1. Download the latest debug APK from the GitHub Actions artifact named `RAMFORGE-debug-v1.6.2`.
 2. Extract the artifact ZIP and install the APK on an Android 8.0+ device.
 3. If Android asks, allow installation from the file manager/browser you used. Only install APKs from this project's GitHub Actions artifact.
 
 ## Basic checks
+- Open More → Language / Bahasa and switch Indonesian / English. Confirm the selection remains after closing and reopening the app.
+- Check RAM and Storage screens in both languages; labels and warnings should match the selected language.
 - Open Home and confirm RAM percentage and status are visible.
 - Open RAM and tap Refresh now.
 - Open Apps; search by an app name and by a package name.
