@@ -1210,7 +1210,7 @@ class MainActivity : Activity() {
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
 }
-}{BuildConfig.VERSION_NAME} · Built for lightweight device monitoring.")
+        panel("RAMFORGE", "Android System Manager", "Version " + BuildConfig.VERSION_NAME + " · Built for lightweight device monitoring.")
         action(tr("Bahasa / Language", "Language / Bahasa"), tr("Pilih bahasa tampilan aplikasi", "Choose the app display language")) { toggleLanguage() }
     }
 
