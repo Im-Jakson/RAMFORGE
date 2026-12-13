@@ -3,7 +3,7 @@
 ## v1.6.8 — Usage review return routing
 - [x] Track which Usage Access screen opened Android settings (unused-app filter or Smart App Review).
 - [x] Return to the correct screen and refresh usage records after returning from Android settings.
-- [ ] Verify v1.6.8 debug APK and Android Lint in GitHub Actions.
+- [x] Verify v1.6.8 debug APK and Android Lint in GitHub Actions (Actions #136; APK and lint artifacts uploaded).
 - [ ] Validate both permission-return paths on a physical Android 15 device.
 
 ## v1.6.7 — Usage review refresh and version accuracy
