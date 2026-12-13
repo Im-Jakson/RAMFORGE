@@ -1,5 +1,5 @@
 # RAMFORGE
-**Android System Manager · v1.6.5**
+**Android System Manager · v1.6.6**
 
 RAMFORGE is a lightweight Android utility for device-wide RAM monitoring, installed-app discovery, storage review, and optional Shizuku diagnostics.
 
@@ -11,7 +11,7 @@ RAMFORGE is a lightweight Android utility for device-wide RAM monitoring, instal
 - **Per-app usage detail:** optionally shows approximate foreground time over the last seven days when Usage Access is enabled.
 - **Smart App Review:** optional Usage Access report for launchable user apps with under one minute of recorded foreground use in the last seven days. Suggestions are manual-review only.
 - **Storage manager:** visual used-space meter, manual statistics refresh, and a user-selected folder scanner that reports largest and older files without deleting anything. Long scans show a live item counter and indeterminate progress indicator, can be cancelled, and retain results found so far.
-- **Shizuku diagnostics and process PSS estimates:** uses the Shizuku UserService flow to request a read-only `dumpsys meminfo` report and extract process PSS estimates when permission is granted. Execution is time-limited; results depend on Android and Shizuku.
+- **Shizuku diagnostics and process PSS estimates:** uses the Shizuku UserService flow to request a read-only `dumpsys meminfo` report and extract process PSS estimates when permission is granted. The parser accepts common K/KB/MB row units and shows a clearly labeled raw excerpt if the Android output format is not recognized. Execution is time-limited; results depend on Android and Shizuku.
 - **Device overview:** manufacturer, model, Android release and API level.
 - **Quick guide:** built-in feature and safety overview.
 - **Dark glass interface:** glass-style dashboard, floating bottom navigation, essential Android component guide, and Indonesian / English labels.
@@ -38,7 +38,7 @@ RAMFORGE is a lightweight Android utility for device-wide RAM monitoring, instal
 ## Build
 GitHub Actions builds a debug APK on pushes to `main` and on manual workflow dispatch.
 
-Latest artifact: `RAMFORGE-debug-v1.6.5`.
+Latest artifact: `RAMFORGE-debug-v1.6.6`.
 See [GitHub Actions](https://github.com/Im-Jakson/RAMFORGE/actions) and open the latest successful run to download the APK artifact.
 
 ## Testing
