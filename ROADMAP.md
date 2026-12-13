@@ -1,5 +1,11 @@
 # RAMFORGE Development Roadmap
 
+## v1.6.9 — Include apps with no UsageStats entry in review candidates
+- [x] Treat missing seven-day UsageStats entries as zero recorded foreground minutes in the Rarely used filter.
+- [x] Apply the same handling to Smart App Review while retaining manual-review-only wording.
+- [ ] Verify v1.6.9 debug APK and Android Lint in GitHub Actions.
+- [ ] Validate zero-entry handling and permission flow on a physical Android 15 device.
+
 ## v1.6.8 — Usage review return routing
 - [x] Track which Usage Access screen opened Android settings (unused-app filter or Smart App Review).
 - [x] Return to the correct screen and refresh usage records after returning from Android settings.
