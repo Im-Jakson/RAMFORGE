@@ -141,7 +141,7 @@ class MainActivity : Activity() {
             setTextColor(white)
         })
         shell.addView(TextView(this).apply {
-            text = "ANDROID SYSTEM MANAGER  •  v1.6.5"
+            text = "ANDROID SYSTEM MANAGER  •  v1.6.6"
             textSize = 9f
             letterSpacing = .16f
             setTextColor(accent)
