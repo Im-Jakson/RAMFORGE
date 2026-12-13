@@ -514,14 +514,14 @@ class MainActivity : Activity() {
             progressBackgroundTintList = android.content.res.ColorStateList.valueOf(Color.argb(100,255,255,255))
         }
         card.addView(ramProgress, LinearLayout.LayoutParams(-1, dp(8)).apply { topMargin = dp(10) })
-        ramDetail = detailText("${formatBytes(m.availMem)} available")
+        ramDetail = detailText(tr("${formatBytes(m.availMem)} tersedia", "${formatBytes(m.availMem)} available"))
         card.addView(ramDetail)
         content.addView(card, bottomMargin())
-        panel("USED MEMORY (EST.)", formatBytes((m.totalMem - m.availMem).coerceAtLeast(0)), "Calculated from Android's device-wide memory information.")
+        panel(tr("MEMORI TERPAKAI (EST.)", "USED MEMORY (EST.)"), formatBytes((m.totalMem - m.availMem).coerceAtLeast(0)), tr("Dihitung dari informasi memori perangkat Android.", "Calculated from Android's device-wide memory information."))
         val s = ramStatus(pct)
-        panel(s.first, s.second, "Green ≥40% · Yellow 20–39% · Red below 20%", s.third)
+        panel(tr(s.first, when (s.first) { "VERY COMFORTABLE" -> "SANGAT LEGA"; "MODERATE" -> "CUKUP"; else -> "KRITIS" }), tr(s.second, when (s.first) { "VERY COMFORTABLE" -> "Ketersediaan memori tinggi."; "MODERATE" -> "Memori mulai berkurang. Periksa aplikasi aktif jika HP terasa lambat."; else -> "Memori tersedia rendah. Periksa aplikasi yang kamu kenali." }), tr("Hijau ≥40% · Kuning 20–39% · Merah di bawah 20%", "Green ≥40% · Yellow 20–39% · Red below 20%"), s.third)
         action(tr("Perbarui sekarang", "Refresh now"), tr("Perbarui pembacaan RAM saat ini", "Update the RAM reading immediately")) { updateRamCards() }
-        note("The phone's marketed 4 GB and Android's reported usable memory may differ because hardware and system memory are reserved.")
+        note(tr("Kapasitas RAM yang dipasarkan dapat berbeda dari memori yang dilaporkan Android karena sebagian memori digunakan perangkat keras dan sistem.", "The phone's marketed RAM and Android's reported usable memory may differ because hardware and system memory are reserved."))
     }
 
     private fun updateRamCards() {
@@ -532,7 +532,7 @@ class MainActivity : Activity() {
         homeRamAvailable?.text = formatBytes(m.availMem)
         if (!::ramValue.isInitialized || !::ramDetail.isInitialized || !::ramProgress.isInitialized) return
         ramValue.text = "$pct%"
-        ramDetail.text = "${formatBytes(m.availMem)} available of ${formatBytes(m.totalMem)} total"
+        ramDetail.text = tr("${formatBytes(m.availMem)} tersedia dari ${formatBytes(m.totalMem)} total", "${formatBytes(m.availMem)} available of ${formatBytes(m.totalMem)} total")
         ramProgress.progress = pct
         ramProgress.progressTintList = android.content.res.ColorStateList.valueOf(statusColor(pct))
     }
@@ -763,7 +763,7 @@ class MainActivity : Activity() {
                 try {
                     startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
                 } catch (_: Exception) {
-                    toast("Usage Access settings are unavailable on this device.")
+                    toast(tr("Pengaturan Akses Penggunaan tidak tersedia di perangkat ini.", "Usage Access settings are unavailable on this device."))
                 }
             }
             action(tr("Periksa izin kembali", "Check permission again"), tr("Perbarui setelah kembali dari Pengaturan Android", "Refresh after returning from Android Settings")) { renderSmartReview() }
@@ -819,7 +819,7 @@ class MainActivity : Activity() {
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(white)
             })
-            appInfo.addView(detailText("${app.packageName} · recorded use: ${minutes} min / 7 days"))
+            appInfo.addView(detailText(tr("${app.packageName} · penggunaan tercatat: ${minutes} menit / 7 hari", "${app.packageName} · recorded use: ${minutes} min / 7 days")))
             row.addView(appInfo, LinearLayout.LayoutParams(0, -2, 1f))
             val inspect = TextView(this).apply {
                 text = tr("Periksa di Info Aplikasi Android  ›", "Review in Android App Info  ›")
@@ -849,8 +849,8 @@ class MainActivity : Activity() {
         val used = (total - free).coerceAtLeast(0L)
         val usedPct = if (total > 0L) ((used * 100L) / total).toInt() else 0
         val storageCard = glassCard()
-        storageCard.addView(label("INTERNAL DATA PARTITION"))
-        storageCard.addView(valueText("$usedPct% used"))
+        storageCard.addView(label(tr("PARTISI DATA INTERNAL", "INTERNAL DATA PARTITION")))
+        storageCard.addView(valueText(tr("$usedPct% terpakai", "$usedPct% used")))
         val storageProgress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
             progress = usedPct
@@ -864,10 +864,10 @@ class MainActivity : Activity() {
             progressBackgroundTintList = android.content.res.ColorStateList.valueOf(Color.argb(100, 255, 255, 255))
         }
         storageCard.addView(storageProgress, LinearLayout.LayoutParams(-1, dp(8)).apply { topMargin = dp(10) })
-        storageCard.addView(detailText("${formatBytes(used)} used of ${formatBytes(total)} total"))
-        storageCard.addView(detailText(if (usedPct >= 90) "Storage is nearly full. Review large files and app downloads carefully." else if (usedPct >= 80) "Storage is getting full. Review items you recognize before removing anything." else "Storage usage is within a comfortable range."))
+        storageCard.addView(detailText(tr("${formatBytes(used)} terpakai dari ${formatBytes(total)} total", "${formatBytes(used)} used of ${formatBytes(total)} total")))
+        storageCard.addView(detailText(if (usedPct >= 90) tr("Penyimpanan hampir penuh. Periksa file besar dan unduhan aplikasi dengan teliti.", "Storage is nearly full. Review large files and app downloads carefully.") else if (usedPct >= 80) tr("Penyimpanan mulai penuh. Periksa item yang kamu kenali sebelum menghapus apa pun.", "Storage is getting full. Review items you recognize before removing anything.") else tr("Penggunaan penyimpanan masih dalam batas yang cukup.", "Storage usage is within a comfortable range.")))
         content.addView(storageCard, bottomMargin())
-        panel("AVAILABLE STORAGE", formatBytes(free), "Free space reported for the shared data partition.")
+        panel(tr("PENYIMPANAN TERSEDIA", "AVAILABLE STORAGE"), formatBytes(free), tr("Ruang kosong yang dilaporkan untuk partisi data bersama.", "Free space reported for the shared data partition."))
         action(tr("Pilih folder untuk diperiksa", "Choose a folder to scan"), tr("Cari file besar dan file lama di folder yang kamu pilih", "Find large and old files inside a folder you choose")) {
             openFolderPicker()
         }
@@ -1038,9 +1038,9 @@ class MainActivity : Activity() {
         panel("01 · " + tr("Monitor RAM", "RAM monitor"), tr("Ketersediaan langsung", "Live availability"), tr("Hijau: tersedia 40% atau lebih. Kuning: 20–39%. Merah: di bawah 20%.", "Green: 40% or more available. Yellow: 20–39%. Red: below 20%."))
         panel("02 · " + tr("Analisis aplikasi", "App analyzer"), tr("Pencarian dan filter", "Search and filter"), tr("Cari aplikasi terpasang berdasarkan nama atau paket, lalu buka Info Aplikasi Android.", "Find installed apps by name or package and open Android App Info."))
         panel("03 · " + tr("Penyimpanan", "Storage manager"), tr("Periksa cache dan data", "Review cache and data"), tr("Cache bersifat sementara. Menghapus data aplikasi dapat menghilangkan informasi pribadi.", "Cache is temporary. Clearing app data may erase personal information."))
-        panel("04 · Smart App Review", "Optional Usage Access", "Shows user-installed launchable apps with under one minute of recorded foreground use over seven days. Review manually.")
+        panel("04 · " + tr("Tinjauan aplikasi", "Smart App Review"), tr("Akses Penggunaan opsional", "Optional Usage Access"), tr("Menampilkan aplikasi pengguna yang dapat dibuka dengan penggunaan layar tercatat kurang dari 1 menit selama 7 hari. Periksa secara manual.", "Shows user-installed launchable apps with under one minute of recorded foreground use over seven days. Review manually."))
         panel("05 · Shizuku", tr("Akses lanjutan opsional", "Optional advanced access"), tr("Jalankan Shizuku secara terpisah, lalu beri izin kepada RAMFORGE jika kamu memilihnya.", "Start Shizuku separately, then authorize RAMFORGE if you choose."))
-        panel("Safety notice", "No aggressive RAM booster", "Android controls memory reclamation. Disabling essential packages can break device functions.")
+        panel(tr("Pemberitahuan keamanan", "Safety notice"), tr("Tanpa booster RAM agresif", "No aggressive RAM booster"), tr("Android mengelola penggunaan memori. Menonaktifkan paket penting dapat mengganggu fungsi perangkat.", "Android controls memory reclamation. Disabling essential packages can break device functions."))
     }
 
     private fun toggleLanguage() {
