@@ -675,12 +675,15 @@ class MainActivity : Activity() {
             apps.forEach { app ->
                 val system = (app.flags and ApplicationInfo.FLAG_SYSTEM) != 0
                 val time = usage[app.packageName]?.totalTimeInForeground ?: 0L
-                val usageLabel = if (usageEnabled) {
+                val usageEntry = usage[app.packageName]
+                val usageLabel = if (!usageEnabled) "" else if (usageEntry == null) {
+                    tr(" · tidak ada catatan penggunaan", " · no usage record")
+                } else {
                     val mins = time / 60_000L
                     val hours = mins / 60L
                     if (hours > 0) tr(" · tercatat: ${hours}j ${mins % 60}m / 7h", " · recorded use: ${hours}h ${mins % 60}m / 7d")
                     else tr(" · tercatat: ${mins}m / 7h", " · recorded use: ${mins}m / 7d")
-                } else ""
+                }
                 val row = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
@@ -827,9 +830,9 @@ class MainActivity : Activity() {
                     !isSystem && app.packageName != packageName &&
                         pm.getLaunchIntentForPackage(app.packageName) != null
                 }
-                .map { app -> Pair(app, usage[app.packageName]?.totalTimeInForeground ?: 0L) }
-                .filter { it.second < 60_000L }
-                .sortedBy { it.second }
+                .map { app -> Pair(app, usage[app.packageName]) }
+                .filter { (it.second?.totalTimeInForeground ?: 0L) < 60_000L }
+                .sortedBy { it.second?.totalTimeInForeground ?: 0L }
         } catch (_: Exception) {
             emptyList()
         }
@@ -838,9 +841,14 @@ class MainActivity : Activity() {
         if (candidates.isEmpty()) {
             panel(tr("TIDAK ADA TEMUAN", "NO MATCHES"), tr("Tidak ada aplikasi yang perlu ditandai", "Nothing to flag"), tr("Tidak ditemukan catatan penggunaan yang cocok. Ini tidak membuktikan semua aplikasi sering dipakai atau diperlukan.", "No app with under one minute of recorded foreground use was found. Apps without a usage entry are treated as zero minutes; records may still be incomplete."))
         }
-        candidates.forEach { (app, time) ->
+        candidates.forEach { (app, usageEntry) ->
             val name = pm.getApplicationLabel(app).toString()
-            val minutes = time / 60_000L
+            val minutes = (usageEntry?.totalTimeInForeground ?: 0L) / 60_000L
+            val usageDescription = if (usageEntry == null) {
+                tr("tidak ada catatan penggunaan dalam 7 hari", "no usage record in the last 7 days")
+            } else {
+                tr("penggunaan tercatat: ${minutes} menit / 7 hari", "recorded use: ${minutes} min / 7 days")
+            }
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -859,7 +867,7 @@ class MainActivity : Activity() {
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(white)
             })
-            appInfo.addView(detailText(tr("${app.packageName} · penggunaan tercatat: ${minutes} menit / 7 hari", "${app.packageName} · recorded use: ${minutes} min / 7 days")))
+            appInfo.addView(detailText("${app.packageName} · $usageDescription"))
             row.addView(appInfo, LinearLayout.LayoutParams(0, -2, 1f))
             val inspect = TextView(this).apply {
                 text = tr("Periksa di Info Aplikasi Android  ›", "Review in Android App Info  ›")
