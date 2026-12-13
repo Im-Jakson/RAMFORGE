@@ -1,27 +1,29 @@
 # RAMFORGE — Quick Test Guide
 
 ## Install
-1. Download the latest debug APK from the GitHub Actions artifact named `RAMFORGE-debug-v1.6.3`.
+1. Download the latest debug APK from the GitHub Actions artifact named `RAMFORGE-debug-v1.6.4`.
 2. Extract the artifact ZIP and install the APK on an Android 8.0+ device.
 3. If Android asks, allow installation from the file manager/browser you used. Only install APKs from this project's GitHub Actions artifact.
 
 ## Basic checks
 - Open More → Language / Bahasa and switch Indonesian / English. Confirm the selection remains after closing and reopening the app.
 - Check RAM and Storage screens in both languages; labels and warnings should match the selected language.
-- Open Home and confirm RAM percentage and status are visible.
+- Open Home and confirm RAM percentage and status are visible and update automatically.
 - Open RAM and tap Refresh now.
 - Open Apps; search by an app name and by a package name.
 - Switch All, User, and System filters.
 - Try A–Z, Most used, and Least used sorting.
 - Tap Refresh and confirm the list returns without losing the selected search/filter/sort.
 - Tap an app and confirm Android App Info opens.
-- Open Storage and test both Android Settings shortcuts.
+- Open Storage and use Refresh statistics; confirm capacity/free-space values update.
+- Test both Android Storage Settings shortcuts.
 - Open More → Shizuku diagnostics. Confirm service and authorization status appear even when Shizuku is not installed.
 - In Apps, select the Rarely used filter with Usage Access disabled. Confirm the app explains the required permission and offers a shortcut to Android settings.
 - In Apps, open Essential device components and confirm recognized Android packages are shown as review-only; no disable action should exist.
 - In Apps, open View process RAM usage. With Shizuku active and authorized, run diagnostics and inspect the PSS report. Values are estimates, not reclaimable RAM.
-- If Shizuku is available, start it and grant RAMFORGE permission. Run the read-only memory diagnostics and confirm a report appears; no app state should be changed.
-- Open Storage → choose a folder to scan. Confirm the file picker opens, file totals and largest/older-file lists appear, and no files are modified.
+- If Shizuku is available, start it and grant RAMFORGE permission. Run read-only diagnostics and confirm a report appears; no app state should be changed.
+- Open Storage → choose a folder to scan. Confirm the file picker opens and file totals/largest/older-file lists appear.
+- Start a scan on a folder containing many files, then tap Cancel scan. Confirm scanning stops and results found so far remain visible; no files are modified.
 
 ## Optional Usage Access checks
 1. Open Apps → Smart App Review.
@@ -35,6 +37,7 @@
 - It does not force-stop apps, bulk-clear cache/data, disable packages, or uninstall apps.
 - Smart App Review results are manual-review suggestions only.
 - Clearing app data can remove accounts, settings, downloads, and game progress; review it in Android Settings.
+- File scanning is read-only and only inspects the folder tree explicitly authorized by the user.
 
 ## Report a problem
 Include Android version, device model, RAMFORGE version, the screen/action that failed, and a screenshot if possible. Do not share private app data, account details, or personal notifications.
