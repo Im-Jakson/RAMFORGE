@@ -7,14 +7,10 @@ class ShizukuDiagnosticService() : IRamforgeService.Stub() {
 
     override fun getMemoryReport(): String {
         return try {
-            val process = ProcessBuilder("sh", "-c", "dumpsys meminfo")
+            val process = ProcessBuilder("sh", "-c", "dumpsys meminfo | tail -n 100")
                 .redirectErrorStream(true)
                 .start()
-            val output = process.inputStream.use { stream ->
-                val buffer = ByteArray(64 * 1024)
-                val count = stream.read(buffer)
-                if (count > 0) String(buffer, 0, count, Charsets.UTF_8) else ""
-            }
+            val output = process.inputStream.bufferedReader().use { it.readText().take(64 * 1024) }
             val completed = process.waitFor(8, TimeUnit.SECONDS)
             if (!completed) process.destroyForcibly() else process.destroy()
             if (output.isBlank()) {
