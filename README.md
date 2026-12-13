@@ -1,5 +1,5 @@
 # RAMFORGE
-**Android System Manager · v1.6.7**
+**Android System Manager · v1.6.8**
 
 RAMFORGE is a lightweight Android utility for device-wide RAM monitoring, installed-app discovery, storage review, and optional Shizuku diagnostics.
 
@@ -40,7 +40,7 @@ RAMFORGE is a lightweight Android utility for device-wide RAM monitoring, instal
 ## Build
 GitHub Actions builds a debug APK on pushes to `main` and on manual workflow dispatch.
 
-Latest artifact: `RAMFORGE-debug-v1.6.7`.
+Latest artifact: `RAMFORGE-debug-v1.6.8`.
 See [GitHub Actions](https://github.com/Im-Jakson/RAMFORGE/actions) and open the latest successful run to download the APK artifact.
 
 ## Testing
