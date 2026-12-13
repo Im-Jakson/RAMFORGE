@@ -1,5 +1,13 @@
 # RAMFORGE Development Roadmap
 
+## v1.6.1 — Refinement and localization
+- [x] Add a guide to commonly recognized Android core packages, with review-only wording.
+- [x] Add an entry point to per-process RAM diagnostics through Shizuku.
+- [x] Improve process summary capture by reading the tail of dumpsys output.
+- [x] Expand Indonesian localization across the app analyzer, smart review, navigation, and guide.
+- [ ] Verify the latest v1.6.1 build, lint, and APK artifacts.
+- [ ] Validate PSS output and folder scanning on a physical Android 15 device.
+
 ## v1.6.0 — Feature expansion
 - [x] Add Indonesian / English language preference (initial coverage; review remaining labels during device testing).
 - [x] Add an unused-app filter based on available seven-day Usage Access records.
@@ -7,7 +15,7 @@
 - [x] Add Shizuku UserService diagnostics that read dumpsys meminfo and summarize top process PSS estimates.
 - [x] Redesign the Home dashboard with a circular live RAM gauge, glass cards, summaries, and feature shortcuts.
 - [x] Align CI artifact names with version 1.6.0.
-- [ ] Verify the latest v1.6.0 build, lint, and APK artifacts.
+- [ ] Verify the v1.6.0 baseline build and lint artifacts.
 - [ ] Test Shizuku diagnostics and folder scan on a physical Android 15 device.
 - [ ] Review full Indonesian/English localization on every screen.
 - [ ] Add safe categorized guidance for essential/system apps; never disable apps automatically.
