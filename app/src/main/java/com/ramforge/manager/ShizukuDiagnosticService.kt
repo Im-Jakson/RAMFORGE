@@ -44,13 +44,13 @@ class ShizukuDiagnosticService() : IRamforgeService.Stub() {
                             .take(10)
                     } else emptyList()
                     if (processRows.isNotEmpty()) {
-                        "TOP PROCESS MEMORY · PSS ESTIMATE\\n" +
-                            processRows.joinToString("\\n") { (kb, name) ->
+                        "TOP PROCESS MEMORY · PSS ESTIMATE\n" +
+                            processRows.joinToString("\n") { (kb, name) ->
                                 String.format(java.util.Locale.US, "%.1f MB · %s", kb / 1024.0, name)
                             } +
-                            "\\n\\nPSS is an Android process-memory estimate, not a guaranteed reclaimable RAM amount."
+                            "\n\nPSS is an Android process-memory estimate, not a guaranteed reclaimable RAM amount."
                     } else {
-                        "DUMPSYS MEMINFO · READ-ONLY SUMMARY\\n\\n" + output.take(6000)
+                        "DUMPSYS MEMINFO · READ-ONLY SUMMARY\n\n" + output.take(6000)
                     }
                 }
             }
