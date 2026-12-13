@@ -1,5 +1,12 @@
 # RAMFORGE Development Roadmap
 
+## v1.7.0 — Distinguish missing usage records
+- [x] Keep apps without a seven-day UsageStats entry eligible for manual review as zero recorded minutes.
+- [x] Clearly label missing usage records separately from an actual UsageStats entry reporting zero foreground time.
+- [ ] Verify v1.7.0 debug APK and Android Lint in GitHub Actions.
+- [ ] Validate labels and usage-data behavior on a physical Android 15 device.
+
+
 ## v1.6.9 — Include apps with no UsageStats entry in review candidates
 - [x] Treat missing seven-day UsageStats entries as zero recorded foreground minutes in the Rarely used filter.
 - [x] Apply the same handling to Smart App Review while retaining manual-review-only wording.
