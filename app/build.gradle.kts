@@ -9,8 +9,8 @@ android {
         applicationId = "com.ramforge.manager"
         minSdk = 26
         targetSdk = 35
-        versionCode = 14
-        versionName = "1.6.5"
+        versionCode = 15
+        versionName = "1.6.6"
     }
     buildFeatures {
         buildConfig = true
