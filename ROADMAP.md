@@ -3,8 +3,16 @@
 ## v1.6.3 — App review clarity
 - [x] Explain the optional Usage Access requirement when the rarely-used filter is selected without permission.
 - [x] Localize app counts, recorded-use labels, and App Info error messages.
-- [ ] Verify v1.6.3 build, lint, and APK artifacts.
+- [x] Verify v1.6.3 build, lint, and APK artifacts (Actions #98; debug APK and lint report uploaded).
 - [ ] Test Usage Access prompt and filter on Android 15.
+
+## Next — v1.6.4 quality and device validation
+- [ ] Add explicit scan progress and a safe cancel option for long folder scans.
+- [ ] Refresh storage statistics on demand and when returning to the Storage screen.
+- [ ] Improve per-process memory report parsing with clear fallback when Android output format differs.
+- [ ] Audit Indonesian/English strings and keep the selected language after app restart.
+- [ ] Verify CI build, lint, and APK artifacts.
+- [ ] Test RAM refresh, Shizuku permission flow, file picker, and scan behavior on a physical Android 15 device.
 
 ## v1.6.2 — Diagnostics reliability and localization
 - [x] Enforce an 8-second Shizuku diagnostics timeout without blocking on pipe reads.
