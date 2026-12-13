@@ -139,7 +139,7 @@ class MainActivity : Activity() {
             setTextColor(white)
         })
         shell.addView(TextView(this).apply {
-            text = "ANDROID SYSTEM MANAGER  •  v1.6.2"
+            text = "ANDROID SYSTEM MANAGER  •  v1.6.3"
             textSize = 9f
             letterSpacing = .16f
             setTextColor(accent)
@@ -1042,7 +1042,7 @@ class MainActivity : Activity() {
         panel("DEVICE", android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL, "Android " + android.os.Build.VERSION.RELEASE + " · API " + android.os.Build.VERSION.SDK_INT)
         action(tr("Diagnostik Shizuku", "Shizuku diagnostics"), tr("Status koneksi, izin, dan laporan memori", "Connection, permission, and memory report")) { renderShizuku() }
         action(tr("Panduan penggunaan", "README & quick guide"), tr("Pelajari fitur dan cara penggunaan yang aman", "Learn the features and safe usage")) { renderGuide() }
-        panel("RAMFORGE", "Android System Manager", "Version 1.6.2 · Built for lightweight device monitoring.")
+        panel("RAMFORGE", "Android System Manager", "Version 1.6.3 · Built for lightweight device monitoring.")
         action(tr("Bahasa / Language", "Language / Bahasa"), tr("Pilih bahasa tampilan aplikasi", "Choose the app display language")) { toggleLanguage() }
     }
 
