@@ -3,9 +3,10 @@ package com.ramforge.manager
 import android.os.Process
 import java.io.File
 import java.io.RandomAccessFile
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
-class ShizukuDiagnosticService() : IRamforgeService.Stub() {
+class ShizukuDiagnosticService : IRamforgeService.Stub() {
 
     override fun getMemoryReport(): String {
         val outputFile = try {
@@ -13,11 +14,13 @@ class ShizukuDiagnosticService() : IRamforgeService.Stub() {
         } catch (error: Exception) {
             return "Tidak dapat menyiapkan berkas sementara: ${error.message ?: "unknown error"}"
         }
+
         return try {
             val process = ProcessBuilder("dumpsys", "meminfo")
                 .redirectErrorStream(true)
                 .redirectOutput(outputFile)
                 .start()
+
             val completed = process.waitFor(8, TimeUnit.SECONDS)
             if (!completed) {
                 process.destroyForcibly()
@@ -30,6 +33,7 @@ class ShizukuDiagnosticService() : IRamforgeService.Stub() {
                     file.readFully(bytes)
                     String(bytes, Charsets.UTF_8)
                 }
+
                 if (output.isBlank()) {
                     "Tidak ada keluaran dari dumpsys meminfo."
                 } else {
@@ -37,7 +41,11 @@ class ShizukuDiagnosticService() : IRamforgeService.Stub() {
                     val sectionStart = lines.indexOfFirst {
                         it.contains("Total PSS by process", ignoreCase = true)
                     }
-                    val rowPattern = Regex("^\\s*([0-9][0-9,]*(?:\\.[0-9]+)?)\\s*(KB|K|MB)\\s*:\\s*(.+)$", RegexOption.IGNORE_CASE)
+                    val rowPattern = Regex(
+                        "^\\s*([0-9][0-9,]*(?:\\.[0-9]+)?)\\s*(KB|K|MB)\\s*:\\s*(.+)$",
+                        RegexOption.IGNORE_CASE
+                    )
+
                     val processRows = if (sectionStart >= 0) {
                         lines.drop(sectionStart + 1)
                             .takeWhile { !it.contains("Total PSS by ", ignoreCase = true) }
@@ -45,31 +53,33 @@ class ShizukuDiagnosticService() : IRamforgeService.Stub() {
                                 val match = rowPattern.find(line) ?: return@mapNotNull null
                                 val amount = match.groupValues[1].replace(",", "").toDoubleOrNull()
                                     ?: return@mapNotNull null
-                                val unit = match.groupValues[2].uppercase(java.util.Locale.ROOT)
+                                val unit = match.groupValues[2].uppercase(Locale.ROOT)
                                 val kb = (amount * if (unit == "MB") 1024.0 else 1.0).toLong()
                                 val name = match.groupValues[3].trim()
                                 if (name.isBlank()) null else Pair(kb, name)
                             }
                             .sortedByDescending { it.first }
                             .take(10)
-                    } else emptyList()
+                    } else {
+                        emptyList()
+                    }
+
                     if (processRows.isNotEmpty()) {
-                        "TOP PROCESS MEMORY · PSS ESTIMATE\\n" +
-                            processRows.joinToString("\\n") { (kb, name) ->
-                                String.format(java.util.Locale.US, "%.1f MB · %s", kb / 1024.0, name)
+                        "TOP PROCESS MEMORY · PSS ESTIMATE\n" +
+                            processRows.joinToString("\n") { (kb, name) ->
+                                String.format(Locale.US, "%.1f MB · %s", kb / 1024.0, name)
                             } +
-                            "\\n\\nPSS is an Android process-memory estimate, not a guaranteed reclaimable RAM amount."
+                            "\n\nPSS is an Android process-memory estimate, not a guaranteed reclaimable RAM amount."
                     } else {
                         val reason = if (sectionStart < 0) {
                             "The process PSS section was not found."
                         } else {
                             "The PSS section was found, but its row format was not recognized."
                         }
-                        "DUMPSYS MEMINFO · FORMAT FALLBACK\\n" +
+                        "DUMPSYS MEMINFO · FORMAT FALLBACK\n" +
                             reason +
-                            "\\nNo process ranking is shown to avoid guessing. Raw read-only excerpt:\\n\\n" +
+                            "\nNo process ranking is shown to avoid guessing. Raw read-only excerpt:\n\n" +
                             output.take(3000)
-                    }
                     }
                 }
             }
