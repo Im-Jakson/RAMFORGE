@@ -1,5 +1,12 @@
 # RAMFORGE Development Roadmap
 
+## v1.7.1 — Brand and launcher icon
+- [x] Add a custom RAMFORGE vector launcher icon for Android launcher and round-icon slots.
+- [x] Update app version and artifact labels to v1.7.1.
+- [ ] Verify debug APK and Android Lint in GitHub Actions.
+- [ ] Check launcher icon appearance on Android 15 / realme UI.
+
+
 ## v1.7.0 — Distinguish missing usage records
 - [x] Keep apps without a seven-day UsageStats entry eligible for manual review as zero recorded minutes.
 - [x] Clearly label missing usage records separately from an actual UsageStats entry reporting zero foreground time.
