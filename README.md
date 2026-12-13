@@ -1,9 +1,11 @@
 # RAMFORGE
-**Android System Manager · v1.6.6**
+**Android System Manager · v1.6.7**
 
 RAMFORGE is a lightweight Android utility for device-wide RAM monitoring, installed-app discovery, storage review, and optional Shizuku diagnostics.
 
 ## Features in the current build
+
+- **Usage permission refresh:** refreshes seven-day Usage Access records when returning from Android settings, so the rarely-used filter and Smart App Review can show updated results without restarting the app.
 - **Live RAM dashboard:** refreshes device-wide available memory every 2.5 seconds while Home or RAM Monitor is open.
 - **Availability status:** Very Comfortable (40%+ available), Moderate (20–39%), Critical (below 20%).
 - **Visual memory meter:** percentage, progress indicator, available memory and estimated used memory.
@@ -38,7 +40,7 @@ RAMFORGE is a lightweight Android utility for device-wide RAM monitoring, instal
 ## Build
 GitHub Actions builds a debug APK on pushes to `main` and on manual workflow dispatch.
 
-Latest artifact: `RAMFORGE-debug-v1.6.6`.
+Latest artifact: `RAMFORGE-debug-v1.6.7`.
 See [GitHub Actions](https://github.com/Im-Jakson/RAMFORGE/actions) and open the latest successful run to download the APK artifact.
 
 ## Testing
