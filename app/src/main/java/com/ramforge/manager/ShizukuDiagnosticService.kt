@@ -2,6 +2,7 @@ package com.ramforge.manager
 
 import android.os.Process
 import java.io.File
+import java.io.RandomAccessFile
 import java.util.concurrent.TimeUnit
 
 class ShizukuDiagnosticService() : IRamforgeService.Stub() {
@@ -13,7 +14,7 @@ class ShizukuDiagnosticService() : IRamforgeService.Stub() {
             return "Tidak dapat menyiapkan berkas sementara: ${error.message ?: "unknown error"}"
         }
         return try {
-            val process = ProcessBuilder("sh", "-c", "dumpsys meminfo | tail -n 100")
+            val process = ProcessBuilder("dumpsys", "meminfo")
                 .redirectErrorStream(true)
                 .redirectOutput(outputFile)
                 .start()
@@ -22,10 +23,12 @@ class ShizukuDiagnosticService() : IRamforgeService.Stub() {
                 process.destroyForcibly()
                 "Diagnostik melewati batas waktu 8 detik. Coba lagi saat perangkat lebih ringan."
             } else {
-                val output = outputFile.inputStream().use { stream ->
-                    val bytes = ByteArray(64 * 1024)
-                    val count = stream.read(bytes)
-                    if (count > 0) String(bytes, 0, count, Charsets.UTF_8) else ""
+                val output = RandomAccessFile(outputFile, "r").use { file ->
+                    val length = minOf(file.length(), 64L * 1024L).toInt()
+                    file.seek((file.length() - length).coerceAtLeast(0L))
+                    val bytes = ByteArray(length)
+                    file.readFully(bytes)
+                    String(bytes, Charsets.UTF_8)
                 }
                 if (output.isBlank()) {
                     "Tidak ada keluaran dari dumpsys meminfo."
