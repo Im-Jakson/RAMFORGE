@@ -1,11 +1,19 @@
 # RAMFORGE Development Roadmap
 
+## v1.6.2 — Diagnostics reliability and localization
+- [x] Enforce an 8-second Shizuku diagnostics timeout without blocking on pipe reads.
+- [x] Correct report line formatting.
+- [x] Complete Indonesian translations for RAM, storage, usage review, and safety guide labels.
+- [x] Update test guide and artifact naming.
+- [ ] Verify v1.6.2 build, lint, and APK artifacts.
+- [ ] Validate Shizuku diagnostics on a physical Android 15 device.
+
 ## v1.6.1 — Refinement and localization
 - [x] Add a guide to commonly recognized Android core packages, with review-only wording.
 - [x] Add an entry point to per-process RAM diagnostics through Shizuku.
 - [x] Improve process summary capture by reading the tail of dumpsys output.
 - [x] Expand Indonesian localization across the app analyzer, smart review, navigation, and guide.
-- [ ] Verify the latest v1.6.1 build, lint, and APK artifacts.
+- [ ] Verify the v1.6.1 baseline build, lint, and APK artifacts.
 - [ ] Validate PSS output and folder scanning on a physical Android 15 device.
 
 ## v1.6.0 — Feature expansion
