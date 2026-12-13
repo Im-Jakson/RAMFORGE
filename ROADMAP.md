@@ -1,5 +1,11 @@
 # RAMFORGE Development Roadmap
 
+## v1.6.6 — Shizuku report compatibility
+- [x] Accept common K, KB, and MB process PSS row units when parsing dumpsys output.
+- [x] Avoid showing a misleading process ranking when the output format is unknown; show a labeled read-only excerpt and fallback reason.
+- [ ] Verify v1.6.6 debug APK and Android Lint in GitHub Actions.
+- [ ] Validate PSS parsing against actual Shizuku output on a physical Android 15 device.
+
 ## v1.6.5 — Live file-scan feedback
 - [x] Add a live item counter during folder scanning, updated in batches to avoid excessive UI work.
 - [x] Add an indeterminate progress indicator; no misleading percentage is shown because the total number of files is unknown before traversal.
@@ -12,7 +18,7 @@
 - [x] Add manual storage-statistics refresh.
 - [x] Verify v1.6.4 debug APK build, Android Lint step, and uploaded APK artifact (Actions #103).
 - [x] Update README, test guide, roadmap, and Lint artifact naming (Actions #104–#107).
-- [ ] Improve per-process memory report parsing with a clear fallback when Android output format differs.
+- [x] Improve per-process memory report parsing with a clear fallback when Android output format differs.
 - [ ] Test RAM refresh, Shizuku permission flow, file picker, storage refresh, and scan cancellation on a physical Android 15 device.
 - [ ] Audit all Indonesian/English strings and confirm language preference persists after restart on-device.
 
