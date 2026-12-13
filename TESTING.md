@@ -15,6 +15,8 @@
 - Tap an app and confirm Android App Info opens.
 - Open Storage and test both Android Settings shortcuts.
 - Open More → Shizuku diagnostics. Confirm service and authorization status appear even when Shizuku is not installed.
+- In Apps, open Essential device components and confirm recognized Android packages are shown as review-only; no disable action should exist.
+- In Apps, open View process RAM usage. With Shizuku active and authorized, run diagnostics and inspect the PSS report. Values are estimates, not reclaimable RAM.
 - If Shizuku is available, start it and grant RAMFORGE permission. Run the read-only memory diagnostics and confirm a report appears; no app state should be changed.
 - Open Storage → choose a folder to scan. Confirm the file picker opens, file totals and largest/older-file lists appear, and no files are modified.
 
