@@ -201,11 +201,11 @@ class MainActivity : Activity() {
         listOf("Home", "RAM", "Apps", "Storage", "More").forEach { label ->
             val button = TextView(this).apply {
                 text = when (label) {
-                    "Home" -> "⌂\nHome"
+                    "Home" -> "⌂\n" + tr("Beranda", "Home")
                     "RAM" -> "◉\nRAM"
-                    "Apps" -> "▦\nApps"
-                    "Storage" -> "▤\nStorage"
-                    else -> "⋯\nMore"
+                    "Apps" -> "▦\n" + tr("Aplikasi", "Apps")
+                    "Storage" -> "▤\n" + tr("Penyimpanan", "Storage")
+                    else -> "⋯\n" + tr("Lainnya", "More")
                 }
                 gravity = Gravity.CENTER
                 textSize = 10f
@@ -231,7 +231,7 @@ class MainActivity : Activity() {
         navBar.removeAllViews()
         listOf("Home", "RAM", "Apps", "Storage", "More").forEach { label ->
             val item = TextView(this).apply {
-                text = when (label) { "Home" -> "⌂\nHome"; "RAM" -> "◉\nRAM"; "Apps" -> "▦\nApps"; "Storage" -> "▤\nStorage"; else -> "⋯\nMore" }
+                text = when (label) { "Home" -> "⌂\n" + tr("Beranda", "Home"); "RAM" -> "◉\nRAM"; "Apps" -> "▦\n" + tr("Aplikasi", "Apps"); "Storage" -> "▤\n" + tr("Penyimpanan", "Storage"); else -> "⋯\n" + tr("Lainnya", "More") }
                 gravity = Gravity.CENTER
                 textSize = 10f
                 setTextColor(if (currentPage == label) accent else Color.LTGRAY)
@@ -1022,7 +1022,7 @@ class MainActivity : Activity() {
         currentPage = "More"
         content.removeAllViews()
         refreshNav()
-        heading(tr("Lainnya", "More"), tr("Informasi aplikasi dan bantuan", "Project information and help"))
+        heading(tr("Lainnya", "More"), tr("Informasi perangkat dan bantuan", "Device information and help"))
         panel("DEVICE", android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL, "Android " + android.os.Build.VERSION.RELEASE + " · API " + android.os.Build.VERSION.SDK_INT)
         action(tr("Diagnostik Shizuku", "Shizuku diagnostics"), tr("Status koneksi, izin, dan laporan memori", "Connection, permission, and memory report")) { renderShizuku() }
         action(tr("Panduan penggunaan", "README & quick guide"), tr("Pelajari fitur dan cara penggunaan yang aman", "Learn the features and safe usage")) { renderGuide() }
