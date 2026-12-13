@@ -1,11 +1,17 @@
 # RAMFORGE Development Roadmap
 
+## v1.6.3 — App review clarity
+- [x] Explain the optional Usage Access requirement when the rarely-used filter is selected without permission.
+- [x] Localize app counts, recorded-use labels, and App Info error messages.
+- [ ] Verify v1.6.3 build, lint, and APK artifacts.
+- [ ] Test Usage Access prompt and filter on Android 15.
+
 ## v1.6.2 — Diagnostics reliability and localization
 - [x] Enforce an 8-second Shizuku diagnostics timeout without blocking on pipe reads.
 - [x] Correct report line formatting.
 - [x] Complete Indonesian translations for RAM, storage, usage review, and safety guide labels.
 - [x] Update test guide and artifact naming.
-- [ ] Verify v1.6.2 build, lint, and APK artifacts.
+- [x] Verify v1.6.2 build, lint, and APK artifacts (Actions #91; debug APK and lint report uploaded).
 - [ ] Validate Shizuku diagnostics on a physical Android 15 device.
 
 ## v1.6.1 — Refinement and localization
