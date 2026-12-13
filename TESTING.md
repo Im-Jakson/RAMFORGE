@@ -1,7 +1,7 @@
 # RAMFORGE — Quick Test Guide
 
 ## Install
-1. Download the latest debug APK from the GitHub Actions artifact named `RAMFORGE-debug-v1.6.7`.
+1. Download the latest debug APK from the GitHub Actions artifact named `RAMFORGE-debug-v1.6.8`.
 2. Extract the artifact ZIP and install the APK on an Android 8.0+ device.
 3. If Android asks, allow installation from the file manager/browser you used. Only install APKs from this project's GitHub Actions artifact.
 
