@@ -656,7 +656,7 @@ class MainActivity : Activity() {
                 .filter { app ->
                     val system = (app.flags and ApplicationInfo.FLAG_SYSTEM) != 0
                     (appFilter == "ALL" || (appFilter == "SYSTEM" && system) || (appFilter == "USER" && !system) ||
-                        (appFilter == "UNUSED" && !system && pm.getLaunchIntentForPackage(app.packageName) != null && usageEnabled && usage.containsKey(app.packageName) && (usage[app.packageName]?.totalTimeInForeground ?: 0L) < 60_000L)) &&
+                        (appFilter == "UNUSED" && !system && pm.getLaunchIntentForPackage(app.packageName) != null && usageEnabled && (usage[app.packageName]?.totalTimeInForeground ?: 0L) < 60_000L)) &&
                     (pm.getApplicationLabel(app).toString().contains(query, true) || app.packageName.contains(query, true))
                 }
                 .sortedWith(when (appSort) {
@@ -826,7 +826,6 @@ class MainActivity : Activity() {
                     val isSystem = (app.flags and ApplicationInfo.FLAG_SYSTEM) != 0
                     !isSystem && app.packageName != packageName &&
                         pm.getLaunchIntentForPackage(app.packageName) != null &&
-                        usage.containsKey(app.packageName)
                 }
                 .map { app -> Pair(app, usage[app.packageName]?.totalTimeInForeground ?: 0L) }
                 .filter { it.second < 60_000L }
@@ -837,7 +836,7 @@ class MainActivity : Activity() {
 
         panel(tr("APLIKASI UNTUK DITINJAU", "REVIEW CANDIDATES"), candidates.size.toString(), tr("Aplikasi pengguna yang dapat dibuka dengan penggunaan layar tercatat kurang dari 1 menit dalam 7 hari terakhir.", "User-installed launchable apps with under 1 minute of recorded foreground use in the last 7 days."))
         if (candidates.isEmpty()) {
-            panel(tr("TIDAK ADA TEMUAN", "NO MATCHES"), tr("Tidak ada aplikasi yang perlu ditandai", "Nothing to flag"), tr("Tidak ditemukan catatan penggunaan yang cocok. Ini tidak membuktikan semua aplikasi sering dipakai atau diperlukan.", "No matching app usage records were found. This does not prove every app is frequently used or required."))
+            panel(tr("TIDAK ADA TEMUAN", "NO MATCHES"), tr("Tidak ada aplikasi yang perlu ditandai", "Nothing to flag"), tr("Tidak ditemukan catatan penggunaan yang cocok. Ini tidak membuktikan semua aplikasi sering dipakai atau diperlukan.", "No app with under one minute of recorded foreground use was found. Apps without a usage entry are treated as zero minutes; records may still be incomplete."))
         }
         candidates.forEach { (app, time) ->
             val name = pm.getApplicationLabel(app).toString()
