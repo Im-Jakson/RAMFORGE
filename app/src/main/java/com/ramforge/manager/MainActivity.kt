@@ -142,7 +142,7 @@ class MainActivity : Activity() {
             setTextColor(white)
         })
         shell.addView(TextView(this).apply {
-            text = "ANDROID SYSTEM MANAGER  •  v1.6.6"
+            text = "ANDROID SYSTEM MANAGER  •  v" + BuildConfig.VERSION_NAME
             textSize = 9f
             letterSpacing = .16f
             setTextColor(accent)
@@ -1087,133 +1087,9 @@ class MainActivity : Activity() {
         panel("DEVICE", android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL, "Android " + android.os.Build.VERSION.RELEASE + " · API " + android.os.Build.VERSION.SDK_INT)
         action(tr("Diagnostik Shizuku", "Shizuku diagnostics"), tr("Status koneksi, izin, dan laporan memori", "Connection, permission, and memory report")) { renderShizuku() }
         action(tr("Panduan penggunaan", "README & quick guide"), tr("Pelajari fitur dan cara penggunaan yang aman", "Learn the features and safe usage")) { renderGuide() }
-        panel("RAMFORGE", "Android System Manager", "Version ${'        action(tr("Bahasa / Language", "Language / Bahasa"), tr("Pilih bahasa tampilan aplikasi", "Choose the app display language")) { toggleLanguage() }
-    }
-
-    private fun renderGuide() {
-        currentPage = "More"
-        content.removeAllViews()
-        refreshNav()
-        heading(tr("README · Panduan singkat", "README · Quick guide"), tr("Ringkasan fitur dan penggunaan yang aman", "Feature overview and safe usage"))
-        panel("01 · " + tr("Monitor RAM", "RAM monitor"), tr("Ketersediaan langsung", "Live availability"), tr("Hijau: tersedia 40% atau lebih. Kuning: 20–39%. Merah: di bawah 20%.", "Green: 40% or more available. Yellow: 20–39%. Red: below 20%."))
-        panel("02 · " + tr("Analisis aplikasi", "App analyzer"), tr("Pencarian dan filter", "Search and filter"), tr("Cari aplikasi terpasang berdasarkan nama atau paket, lalu buka Info Aplikasi Android.", "Find installed apps by name or package and open Android App Info."))
-        panel("03 · " + tr("Penyimpanan", "Storage manager"), tr("Periksa cache dan data", "Review cache and data"), tr("Cache bersifat sementara. Menghapus data aplikasi dapat menghilangkan informasi pribadi.", "Cache is temporary. Clearing app data may erase personal information."))
-        panel("04 · " + tr("Tinjauan aplikasi", "Smart App Review"), tr("Akses Penggunaan opsional", "Optional Usage Access"), tr("Menampilkan aplikasi pengguna yang dapat dibuka dengan penggunaan layar tercatat kurang dari 1 menit selama 7 hari. Periksa secara manual.", "Shows user-installed launchable apps with under one minute of recorded foreground use over seven days. Review manually."))
-        panel("05 · Shizuku", tr("Akses lanjutan opsional", "Optional advanced access"), tr("Jalankan Shizuku secara terpisah, lalu beri izin kepada RAMFORGE jika kamu memilihnya.", "Start Shizuku separately, then authorize RAMFORGE if you choose."))
-        panel(tr("Pemberitahuan keamanan", "Safety notice"), tr("Tanpa booster RAM agresif", "No aggressive RAM booster"), tr("Android mengelola penggunaan memori. Menonaktifkan paket penting dapat mengganggu fungsi perangkat.", "Android controls memory reclamation. Disabling essential packages can break device functions."))
-    }
-
-    private fun toggleLanguage() {
-        language = if (language == "id") "en" else "id"
-        getSharedPreferences("ramforge", MODE_PRIVATE).edit().putString("language", language).apply()
-        renderMore()
-        toast(if (language == "id") "Bahasa diubah ke Indonesia" else "Language changed to English")
-    }
-
-    private fun tr(indonesian: String, english: String): String = if (language == "id") indonesian else english
-
-    private fun launchSafely(intent: Intent, message: String) {
-        try {
-            startActivity(intent)
-        } catch (_: Exception) {
-            toast(message)
-        }
-    }
-
-    private fun readMemory(): ActivityManager.MemoryInfo =
-        ActivityManager.MemoryInfo().also { (getSystemService(ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(it) }
-
-    private fun percent(value: Long, total: Long): Int =
-        if (total <= 0L) 0 else ((value.coerceAtLeast(0L) * 100L) / total).toInt().coerceIn(0, 100)
-
-    private fun ramStatus(pct: Int): Triple<String, String, Int> = when {
-        pct >= 40 -> Triple("VERY COMFORTABLE", "Memory availability is high.", Color.rgb(55,195,130))
-        pct >= 20 -> Triple("MODERATE", "Memory is getting lower. Review active apps if the phone feels slow.", Color.rgb(235,190,60))
-        else -> Triple("CRITICAL", "Available memory is low. Close only apps you recognize and no longer need.", Color.rgb(235,85,85))
-    }
-
-    private fun statusColor(pct: Int) = ramStatus(pct).third
-
-    private fun heading(title: String, subtitle: String) {
-        content.addView(TextView(this).apply { text = title; textSize = 23f; typeface = Typeface.DEFAULT_BOLD; setTextColor(white) })
-        content.addView(TextView(this).apply { text = subtitle; textSize = 11f; setTextColor(Color.LTGRAY); setPadding(0, dp(3), 0, dp(16)) })
-    }
-
-    private fun glassCard() = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(dp(17), dp(17), dp(17), dp(17))
-        background = rounded(glass, 22)
-        elevation = dp(5).toFloat()
-    }
-
-    private fun panel(title: String, value: String, detail: String, tint: Int = accent) {
-        val box = glassCard()
-        box.addView(label(title, tint))
-        box.addView(valueText(value))
-        box.addView(detailText(detail))
-        content.addView(box, bottomMargin())
-    }
-
-    private fun label(text: String, tint: Int = accent) = TextView(this).apply {
-        this.text = text
-        textSize = 9f
-        letterSpacing = .13f
-        typeface = Typeface.DEFAULT_BOLD
-        setTextColor(tint)
-    }
-
-    private fun valueText(text: String) = TextView(this).apply {
-        this.text = text
-        textSize = 27f
-        typeface = Typeface.DEFAULT_BOLD
-        setTextColor(white)
-        setPadding(0, dp(4), 0, dp(3))
-    }
-
-    private fun detailText(text: String) = TextView(this).apply {
-        this.text = text
-        textSize = 11f
-        setTextColor(Color.rgb(195,204,216))
-    }
-
-    private fun action(title: String, subtitle: String, callback: () -> Unit) {
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(13), dp(14), dp(13))
-            background = rounded(glassSoft, 17)
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { callback() }
-        }
-        box.addView(TextView(this).apply { text = title; textSize = 14f; typeface = Typeface.DEFAULT_BOLD; setTextColor(white) })
-        box.addView(TextView(this).apply { text = subtitle; textSize = 10f; setTextColor(Color.LTGRAY); setPadding(0, dp(3), 0, 0) })
-        content.addView(box, bottomMargin())
-    }
-
-    private fun note(text: String) {
-        content.addView(TextView(this).apply {
-            this.text = text
-            textSize = 10f
-            setTextColor(Color.LTGRAY)
-            setPadding(dp(3), dp(8), dp(3), dp(16))
-        })
-    }
-
-    private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
-        setColor(color)
-        cornerRadius = dp(radius).toFloat()
-        setStroke(dp(1), Color.argb(55, 190, 220, 235))
-    }
-
-    private fun bottomMargin(extra: Int = 10) = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(extra) }
-    private fun formatBytes(bytes: Long) = String.format(Locale.US, "%.2f GB", bytes / (1024.0 * 1024.0 * 1024.0))
-    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
-    private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
-}
         panel("RAMFORGE", "Android System Manager", "Version " + BuildConfig.VERSION_NAME + " · Built for lightweight device monitoring.")
         action(tr("Bahasa / Language", "Language / Bahasa"), tr("Pilih bahasa tampilan aplikasi", "Choose the app display language")) { toggleLanguage() }
     }
-
     private fun renderGuide() {
         currentPage = "More"
         content.removeAllViews()
