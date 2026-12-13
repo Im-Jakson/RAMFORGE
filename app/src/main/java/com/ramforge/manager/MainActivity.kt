@@ -611,6 +611,22 @@ class MainActivity : Activity() {
         val systemCount = installed.size - userCount
         val usageEnabled = hasUsageAccess()
         val usage = cachedUsage
+        if (appFilter == "UNUSED" && !usageEnabled) {
+            panel(
+                tr("AKSES PENGGUNAAN DIPERLUKAN", "USAGE ACCESS REQUIRED"),
+                tr("Izin belum diaktifkan", "Permission is not enabled"),
+                tr("Aktifkan Akses Penggunaan agar Android dapat menyediakan catatan waktu aplikasi berada di layar selama 7 hari terakhir. Tanpa izin ini, filter jarang dipakai tidak dapat memberikan hasil.", "Enable Usage Access so Android can provide app foreground-time records for the last 7 days. Without this permission, the rarely used filter cannot produce results."),
+                Color.rgb(235, 190, 60)
+            )
+            action(tr("Buka pengaturan Akses Penggunaan", "Open Usage Access settings"), tr("Izin ini opsional dan dapat dicabut kapan saja", "This permission is optional and can be revoked anytime")) {
+                launchSafely(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS), tr("Pengaturan Akses Penggunaan tidak tersedia.", "Usage Access settings are unavailable."))
+            }
+            action(tr("Kembali ke semua aplikasi", "Return to all apps"), tr("Lihat daftar aplikasi tanpa filter penggunaan", "View the app list without usage filtering")) {
+                appFilter = "ALL"
+                renderApps()
+            }
+            return
+        }
         fun populate(query: String) {
             list.removeAllViews()
             val apps = installed
@@ -628,9 +644,9 @@ class MainActivity : Activity() {
                     else -> compareBy { pm.getApplicationLabel(it).toString().lowercase(Locale.ROOT) }
                 })
             val countLine = if (usageEnabled) {
-                "${apps.size} shown · ${userCount} user · ${systemCount} system · usage: last 7 days"
+                tr("${apps.size} ditampilkan · ${userCount} pengguna · ${systemCount} sistem · penggunaan 7 hari", "${apps.size} shown · ${userCount} user · ${systemCount} system · usage: last 7 days")
             } else {
-                "${apps.size} shown · ${userCount} user · ${systemCount} system · enable Usage Access for usage sorting"
+                tr("${apps.size} ditampilkan · ${userCount} pengguna · ${systemCount} sistem · aktifkan Akses Penggunaan untuk pengurutan berdasarkan durasi", "${apps.size} shown · ${userCount} user · ${systemCount} system · enable Usage Access for usage sorting")
             }
             list.addView(detailText(countLine), bottomMargin())
             apps.forEach { app ->
@@ -639,8 +655,8 @@ class MainActivity : Activity() {
                 val usageLabel = if (usageEnabled) {
                     val mins = time / 60_000L
                     val hours = mins / 60L
-                    if (hours > 0) " · recorded use: ${hours}h ${mins % 60}m / 7d"
-                    else " · recorded use: ${mins}m / 7d"
+                    if (hours > 0) tr(" · tercatat: ${hours}j ${mins % 60}m / 7h", " · recorded use: ${hours}h ${mins % 60}m / 7d")
+                    else tr(" · tercatat: ${mins}m / 7h", " · recorded use: ${mins}m / 7d")
                 } else ""
                 val row = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
@@ -650,7 +666,7 @@ class MainActivity : Activity() {
                     isClickable = true
                     isFocusable = true
                     setOnClickListener {
-                        launchSafely(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${app.packageName}")), "Android App Info could not be opened.")
+                        launchSafely(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${app.packageName}")), tr("Info Aplikasi Android tidak dapat dibuka.", "Android App Info could not be opened."))
                     }
                 }
                 val appIcon = ImageView(this).apply {
