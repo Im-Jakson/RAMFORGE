@@ -1,7 +1,7 @@
 # RAMFORGE — Quick Test Guide
 
 ## Install
-1. Download the latest debug APK from the GitHub Actions artifact named `RAMFORGE-debug-v1.6.5`.
+1. Download the latest debug APK from the GitHub Actions artifact named `RAMFORGE-debug-v1.6.6`.
 2. Extract the artifact ZIP and install the APK on an Android 8.0+ device.
 3. If Android asks, allow installation from the file manager/browser you used. Only install APKs from this project's GitHub Actions artifact.
 
@@ -20,7 +20,7 @@
 - Open More → Shizuku diagnostics. Confirm service and authorization status appear even when Shizuku is not installed.
 - In Apps, select the Rarely used filter with Usage Access disabled. Confirm the app explains the required permission and offers a shortcut to Android settings.
 - In Apps, open Essential device components and confirm recognized Android packages are shown as review-only; no disable action should exist.
-- In Apps, open View process RAM usage. With Shizuku active and authorized, run diagnostics and inspect the PSS report. Values are estimates, not reclaimable RAM.
+- In Apps, open View process RAM usage. With Shizuku active and authorized, run diagnostics and inspect the PSS report. Values are estimates, not reclaimable RAM. If the Android output format differs, confirm a labeled fallback excerpt appears instead of an invented ranking.
 - If Shizuku is available, start it and grant RAMFORGE permission. Run read-only diagnostics and confirm a report appears; no app state should be changed.
 - Open Storage → choose a folder to scan. Confirm the file picker opens and file totals/largest/older-file lists appear.
 - Start a scan on a folder containing many files. Confirm the checked-item counter increases during scanning and the progress indicator is visible; it intentionally does not show a percentage because the total is unknown.
