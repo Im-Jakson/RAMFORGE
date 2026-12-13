@@ -67,6 +67,7 @@ class MainActivity : Activity() {
     private var cachedUsage: Map<String, UsageStats> = emptyMap()
     private var usageCacheLoaded = false
     private var returningFromUsageSettings = false
+    private var usageSettingsReturnPage = ""
     private var selectedTreeUri: Uri? = null
     private var fileScanRunning = false
     private val fileScanCancelled = AtomicBoolean(false)
@@ -190,8 +191,13 @@ class MainActivity : Activity() {
             usageCacheLoaded = false
             cachedUsage = emptyMap()
             if (currentPage == "Apps") {
-                if (appFilter == "UNUSED") renderApps() else renderSmartReview()
+                when (usageSettingsReturnPage) {
+                    "UNUSED_APPS" -> { appFilter = "UNUSED"; renderApps() }
+                    "SMART_REVIEW" -> renderSmartReview()
+                    else -> renderApps()
+                }
             }
+            usageSettingsReturnPage = ""
         }
     }
 
@@ -635,6 +641,7 @@ class MainActivity : Activity() {
             )
             action(tr("Buka pengaturan Akses Penggunaan", "Open Usage Access settings"), tr("Izin ini opsional dan dapat dicabut kapan saja", "This permission is optional and can be revoked anytime")) {
                 returningFromUsageSettings = true
+                usageSettingsReturnPage = "UNUSED_APPS"
                 launchSafely(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS), tr("Pengaturan Akses Penggunaan tidak tersedia.", "Usage Access settings are unavailable."))
             }
             action(tr("Kembali ke semua aplikasi", "Return to all apps"), tr("Lihat daftar aplikasi tanpa filter penggunaan", "View the app list without usage filtering")) {
@@ -794,6 +801,7 @@ class MainActivity : Activity() {
             action(tr("Buka pengaturan Akses Penggunaan", "Open Usage Access settings"), tr("Izinkan RAMFORGE hanya jika kamu menginginkan saran berdasarkan penggunaan", "Enable RAMFORGE only if you want usage-based suggestions")) {
                 try {
                     returningFromUsageSettings = true
+                    usageSettingsReturnPage = "SMART_REVIEW"
                     startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
                 } catch (_: Exception) {
                     toast(tr("Pengaturan Akses Penggunaan tidak tersedia di perangkat ini.", "Usage Access settings are unavailable on this device."))
