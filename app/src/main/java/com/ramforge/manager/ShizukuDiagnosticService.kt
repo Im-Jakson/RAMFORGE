@@ -1,47 +1,63 @@
 package com.ramforge.manager
 
 import android.os.Process
+import java.io.File
 import java.util.concurrent.TimeUnit
 
 class ShizukuDiagnosticService() : IRamforgeService.Stub() {
 
     override fun getMemoryReport(): String {
+        val outputFile = try {
+            File.createTempFile("ramforge-meminfo", ".txt")
+        } catch (error: Exception) {
+            return "Tidak dapat menyiapkan berkas sementara: ${error.message ?: "unknown error"}"
+        }
         return try {
             val process = ProcessBuilder("sh", "-c", "dumpsys meminfo | tail -n 100")
                 .redirectErrorStream(true)
+                .redirectOutput(outputFile)
                 .start()
-            val output = process.inputStream.bufferedReader().use { it.readText().take(64 * 1024) }
             val completed = process.waitFor(8, TimeUnit.SECONDS)
-            if (!completed) process.destroyForcibly() else process.destroy()
-            if (output.isBlank()) {
-                "Tidak ada keluaran dari dumpsys meminfo."
+            if (!completed) {
+                process.destroyForcibly()
+                "Diagnostik melewati batas waktu 8 detik. Coba lagi saat perangkat lebih ringan."
             } else {
-                val lines = output.lines()
-                val sectionStart = lines.indexOfFirst { it.contains("Total PSS by process", ignoreCase = true) }
-                val processRows = if (sectionStart >= 0) {
-                    lines.drop(sectionStart + 1)
-                        .takeWhile { it.isNotBlank() && !it.contains("Total PSS by OOM", ignoreCase = true) }
-                        .mapNotNull { line ->
-                            val match = Regex("^\\s*([0-9,]+)K:\\s*(.+)$").find(line) ?: return@mapNotNull null
-                            val kb = match.groupValues[1].replace(",", "").toLongOrNull() ?: return@mapNotNull null
-                            val name = match.groupValues[2].trim()
-                            Pair(kb, name)
-                        }
-                        .sortedByDescending { it.first }
-                        .take(10)
-                } else emptyList()
-                if (processRows.isNotEmpty()) {
-                    "TOP PROCESS MEMORY · PSS ESTIMATE\n" +
-                        processRows.joinToString("\n") { (kb, name) ->
-                            String.format(java.util.Locale.US, "%.1f MB · %s", kb / 1024.0, name)
-                        } +
-                        "\n\nPSS is an Android process-memory estimate, not a guaranteed reclaimable RAM amount."
+                val output = outputFile.inputStream().use { stream ->
+                    val bytes = ByteArray(64 * 1024)
+                    val count = stream.read(bytes)
+                    if (count > 0) String(bytes, 0, count, Charsets.UTF_8) else ""
+                }
+                if (output.isBlank()) {
+                    "Tidak ada keluaran dari dumpsys meminfo."
                 } else {
-                    "DUMPSYS MEMINFO · READ-ONLY SUMMARY\n\n" + output.take(6000)
+                    val lines = output.lines()
+                    val sectionStart = lines.indexOfFirst { it.contains("Total PSS by process", ignoreCase = true) }
+                    val processRows = if (sectionStart >= 0) {
+                        lines.drop(sectionStart + 1)
+                            .takeWhile { it.isNotBlank() && !it.contains("Total PSS by OOM", ignoreCase = true) }
+                            .mapNotNull { line ->
+                                val match = Regex("^\\s*([0-9,]+)K:\\s*(.+)$").find(line) ?: return@mapNotNull null
+                                val kb = match.groupValues[1].replace(",", "").toLongOrNull() ?: return@mapNotNull null
+                                Pair(kb, match.groupValues[2].trim())
+                            }
+                            .sortedByDescending { it.first }
+                            .take(10)
+                    } else emptyList()
+                    if (processRows.isNotEmpty()) {
+                        "TOP PROCESS MEMORY · PSS ESTIMATE\\n" +
+                            processRows.joinToString("\\n") { (kb, name) ->
+                                String.format(java.util.Locale.US, "%.1f MB · %s", kb / 1024.0, name)
+                            } +
+                            "\\n\\nPSS is an Android process-memory estimate, not a guaranteed reclaimable RAM amount."
+                    } else {
+                        "DUMPSYS MEMINFO · READ-ONLY SUMMARY\\n\\n" + output.take(6000)
+                    }
                 }
             }
         } catch (error: Exception) {
             "Diagnostik gagal: ${error.javaClass.simpleName}: ${error.message ?: "unknown error"}"
+        } finally {
+            outputFile.delete()
         }
     }
 
