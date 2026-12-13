@@ -10,7 +10,7 @@
 ## v1.6.6 — Shizuku report compatibility
 - [x] Accept common K, KB, and MB process PSS row units when parsing dumpsys output.
 - [x] Avoid showing a misleading process ranking when the output format is unknown; show a labeled read-only excerpt and fallback reason.
-- [ ] Verify v1.6.6 debug APK and Android Lint in GitHub Actions.
+- [x] Verify v1.6.6 debug APK and Android Lint in GitHub Actions (Actions #121).
 - [ ] Validate PSS parsing against actual Shizuku output on a physical Android 15 device.
 
 ## v1.6.5 — Live file-scan feedback
