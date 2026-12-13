@@ -1,5 +1,12 @@
 # RAMFORGE Development Roadmap
 
+## v1.6.7 — Usage review refresh and version accuracy
+- [x] Refresh Usage Access records when returning from Android permission settings.
+- [x] Refresh Smart App Review after permission changes without requiring an app restart.
+- [x] Display the actual generated app version in the About screen.
+- [ ] Verify v1.6.7 debug APK and Android Lint in GitHub Actions.
+- [ ] Validate permission return flow and usage data on a physical Android 15 device.
+
 ## v1.6.6 — Shizuku report compatibility
 - [x] Accept common K, KB, and MB process PSS row units when parsing dumpsys output.
 - [x] Avoid showing a misleading process ranking when the output format is unknown; show a labeled read-only excerpt and fallback reason.
