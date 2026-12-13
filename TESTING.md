@@ -18,7 +18,9 @@
 - Open Storage and use Refresh statistics; confirm capacity/free-space values update.
 - Test both Android Storage Settings shortcuts.
 - Open More → Shizuku diagnostics. Confirm service and authorization status appear even when Shizuku is not installed.
-- In Apps, select the Rarely used filter with Usage Access disabled. Open Usage Access settings, enable RAMFORGE, return to the app, and confirm the filter refreshes its seven-day records automatically. Confirm the app explains the required permission and offers a shortcut to Android settings.
+- In Apps, select the Rarely used filter with Usage Access disabled. Open Usage Access settings, enable RAMFORGE, return to the app, and confirm the filter refreshes its seven-day records automatically and returns to the Rarely used app list.
+- Open Apps → Smart App Review with Usage Access disabled. Open Usage Access settings, enable RAMFORGE, return to the app, and confirm it returns to Smart App Review (not the Rarely used app list) and refreshes its seven-day records.
+- Repeat the two permission-return checks with Usage Access left disabled; confirm the correct screen remains visible and still offers the permission explanation.
 - In Apps, open Essential device components and confirm recognized Android packages are shown as review-only; no disable action should exist.
 - In Apps, open View process RAM usage. With Shizuku active and authorized, run diagnostics and inspect the PSS report. Values are estimates, not reclaimable RAM. If the Android output format differs, confirm a labeled fallback excerpt appears instead of an invented ranking.
 - If Shizuku is available, start it and grant RAMFORGE permission. Run read-only diagnostics and confirm a report appears; no app state should be changed.
