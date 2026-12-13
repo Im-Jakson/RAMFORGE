@@ -1,11 +1,17 @@
 # RAMFORGE Development Roadmap
 
+## v1.6.5 — Live file-scan feedback
+- [x] Add a live item counter during folder scanning, updated in batches to avoid excessive UI work.
+- [x] Add an indeterminate progress indicator; no misleading percentage is shown because the total number of files is unknown before traversal.
+- [x] Keep scan cancellation, the 4,000-item safety limit, and read-only behavior.
+- [ ] Verify v1.6.5 debug APK and Android Lint in GitHub Actions.
+- [ ] Test progress updates, cancellation, and navigation during a scan on a physical Android 15 device.
+
 ## v1.6.4 — Storage scan control and refresh
 - [x] Add a safe cancel option for long folder scans; retain results discovered before cancellation.
 - [x] Add manual storage-statistics refresh.
-- [x] Update app version and CI APK artifact naming to v1.6.4.
 - [x] Verify v1.6.4 debug APK build, Android Lint step, and uploaded APK artifact (Actions #103).
-- [ ] Add visible scan progress (current version shows scan status and supports cancellation, but not a live percentage).
+- [x] Update README, test guide, roadmap, and Lint artifact naming (Actions #104–#107).
 - [ ] Improve per-process memory report parsing with a clear fallback when Android output format differs.
 - [ ] Test RAM refresh, Shizuku permission flow, file picker, storage refresh, and scan cancellation on a physical Android 15 device.
 - [ ] Audit all Indonesian/English strings and confirm language preference persists after restart on-device.
