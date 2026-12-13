@@ -727,7 +727,7 @@ class MainActivity : Activity() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { appQuery = s?.toString().orEmpty(); populate(appQuery) }
             override fun afterTextChanged(s: Editable?) {}
         })
-        note(tr("Ketuk aplikasi untuk membuka Info Aplikasi Android. Kategori SISTEM bukan rekomendasi untuk menonaktifkannya. Hindari mengubah paket yang tidak dikenal dan layanan inti perangkat.", "Tap an app to open Android App Info. SYSTEM is a package category, not a recommendation to disable it. Avoid unfamiliar packages and core phone services."))
+        note(tr("Ketuk aplikasi untuk membuka Info Aplikasi Android. Kategori SISTEM bukan rekomendasi untuk menonaktifkannya. Hindari mengubah paket yang tidak dikenal dan layanan inti perangkat.", "Tap an app to open Android App Info. SYSTEM is a package category, not a recommendation to disable it. Apps with no usage entry are counted as zero minutes in the rarely-used filter; Android records may be incomplete. Avoid unfamiliar packages and core phone services."))
     }
 
 
@@ -875,7 +875,7 @@ class MainActivity : Activity() {
             content.addView(row, bottomMargin(7))
         }
         action(tr("Perbarui laporan penggunaan", "Refresh usage report"), tr("Baca ulang data penggunaan Android selama 7 hari terakhir", "Re-read the last 7 days of Android usage data")) { renderSmartReview() }
-        note(tr("Batasan: durasi penggunaan hanya perkiraan, bergantung pada catatan Android, dan dapat direset atau tidak mencakup aplikasi tertentu. Versi ini tidak menonaktifkan, menghentikan paksa, atau menghapus aplikasi.", "Limits: usage totals are approximate, depend on Android's usage records, and may reset or omit apps. This build never disables, force-stops, or uninstalls apps."))
+        note(tr("Batasan: durasi penggunaan hanya perkiraan, bergantung pada catatan Android, dan dapat direset atau tidak mencakup aplikasi tertentu. Versi ini tidak menonaktifkan, menghentikan paksa, atau menghapus aplikasi.", "Limits: usage totals are approximate and may be incomplete or reset. Apps with no seven-day usage entry are counted as zero minutes; review suggestions manually. This build never disables, force-stops, or uninstalls apps."))
     }
 
     private fun renderStorage() {
