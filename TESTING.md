@@ -1,7 +1,7 @@
 # RAMFORGE — Quick Test Guide
 
 ## Install
-1. Download the latest debug APK from the GitHub Actions artifact named `RAMFORGE-debug-v1.6.8`.
+1. Download the latest debug APK from the GitHub Actions artifact named `RAMFORGE-debug-v1.6.9`.
 2. Extract the artifact ZIP and install the APK on an Android 8.0+ device.
 3. If Android asks, allow installation from the file manager/browser you used. Only install APKs from this project's GitHub Actions artifact.
 
@@ -18,6 +18,7 @@
 - Open Storage and use Refresh statistics; confirm capacity/free-space values update.
 - Test both Android Storage Settings shortcuts.
 - Open More → Shizuku diagnostics. Confirm service and authorization status appear even when Shizuku is not installed.
+- With Usage Access enabled, verify that launchable user apps with no returned UsageStats entry are treated as zero recorded minutes and appear in the Rarely used filter / Smart App Review. Review the suggestions manually; missing usage records can be incomplete.
 - In Apps, select the Rarely used filter with Usage Access disabled. Open Usage Access settings, enable RAMFORGE, return to the app, and confirm the filter refreshes its seven-day records automatically and returns to the Rarely used app list.
 - Open Apps → Smart App Review with Usage Access disabled. Open Usage Access settings, enable RAMFORGE, return to the app, and confirm it returns to Smart App Review (not the Rarely used app list) and refreshes its seven-day records.
 - Repeat the two permission-return checks with Usage Access left disabled; confirm the correct screen remains visible and still offers the permission explanation.
