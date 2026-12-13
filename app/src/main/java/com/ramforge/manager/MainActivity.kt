@@ -981,7 +981,11 @@ class MainActivity : Activity() {
             handler.post {
                 fileScanRunning = false
                 renderStorage()
-                panel(tr("HASIL PEMINDAIAN", "SCAN RESULTS"), "$fileCount " + tr("file ·", "files ·") + " $folderCount " + tr("folder", "folders"), if (visited >= 4000) tr("Batas 4.000 item tercapai. Pindai subfolder secara terpisah untuk hasil lebih lengkap.", "The 4,000-item limit was reached. Scan subfolders separately for more complete results.") else tr("Selesai memeriksa folder yang dipilih.", "Finished scanning the selected folder."))
+                panel(tr("HASIL PEMINDAIAN", "SCAN RESULTS"), "$fileCount " + tr("file ·", "files ·") + " $folderCount " + tr("folder", "folders"), when {
+                    fileScanCancelled.get() -> tr("Pemindaian dibatalkan. Hasil yang sudah ditemukan tetap ditampilkan.", "Scan cancelled. Results found so far are shown.")
+                    visited >= 4000 -> tr("Batas 4.000 item tercapai. Pindai subfolder secara terpisah untuk hasil lebih lengkap.", "The 4,000-item limit was reached. Scan subfolders separately for more complete results.")
+                    else -> tr("Selesai memeriksa folder yang dipilih.", "Finished scanning the selected folder.")
+                })
                 heading(tr("File berukuran terbesar", "Largest files"), tr("Hanya daftar informasi; tidak ada file yang diubah.", "Information only; no files were changed."))
                 if (largest.isEmpty()) panel(tr("TIDAK ADA DATA", "NO DATA"), tr("Tidak ditemukan file berukuran", "No measurable files found"), tr("Folder mungkin kosong atau penyedia file tidak melaporkan ukuran.", "The folder may be empty or its provider may not report file sizes."))
                 largest.take(10).forEach { file ->
