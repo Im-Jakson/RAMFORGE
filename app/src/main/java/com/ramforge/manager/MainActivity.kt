@@ -825,7 +825,7 @@ class MainActivity : Activity() {
                 .filter { app ->
                     val isSystem = (app.flags and ApplicationInfo.FLAG_SYSTEM) != 0
                     !isSystem && app.packageName != packageName &&
-                        pm.getLaunchIntentForPackage(app.packageName) != null &&
+                        pm.getLaunchIntentForPackage(app.packageName) != null
                 }
                 .map { app -> Pair(app, usage[app.packageName]?.totalTimeInForeground ?: 0L) }
                 .filter { it.second < 60_000L }
