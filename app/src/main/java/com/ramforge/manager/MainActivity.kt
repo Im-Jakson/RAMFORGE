@@ -44,6 +44,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.documentfile.provider.DocumentFile
 import rikka.shizuku.Shizuku
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : Activity() {
     private lateinit var content: LinearLayout
@@ -67,6 +68,7 @@ class MainActivity : Activity() {
     private var usageCacheLoaded = false
     private var selectedTreeUri: Uri? = null
     private var fileScanRunning = false
+    private val fileScanCancelled = AtomicBoolean(false)
     private var homeRamGauge: RamRing? = null
     private var homeRamUsed: TextView? = null
     private var homeRamAvailable: TextView? = null
@@ -139,7 +141,7 @@ class MainActivity : Activity() {
             setTextColor(white)
         })
         shell.addView(TextView(this).apply {
-            text = "ANDROID SYSTEM MANAGER  •  v1.6.3"
+            text = "ANDROID SYSTEM MANAGER  •  v1.6.4"
             textSize = 9f
             letterSpacing = .16f
             setTextColor(accent)
@@ -859,6 +861,7 @@ class MainActivity : Activity() {
         content.removeAllViews()
         refreshNav()
         heading(tr("Pengelola penyimpanan", "Storage manager"), tr("Periksa penyimpanan tanpa membahayakan file pribadi", "Review storage without risking personal files"))
+        action(tr("Perbarui statistik", "Refresh statistics"), tr("Baca ulang kapasitas dan ruang kosong saat ini", "Read current capacity and available space again")) { renderStorage() }
         val stat = StatFs(Environment.getDataDirectory().path)
         val total = stat.totalBytes
         val free = stat.availableBytes
@@ -919,7 +922,12 @@ class MainActivity : Activity() {
             return
         }
         fileScanRunning = true
-        panel(tr("PEMINDAIAN FILE", "FILE SCAN"), tr("Sedang memeriksa...", "Scanning..."), tr("Pemindaian dibatasi agar tetap ringan.", "The scan is bounded to keep it lightweight."))
+        fileScanCancelled.set(false)
+        panel(tr("PEMINDAIAN FILE", "FILE SCAN"), tr("Sedang memeriksa...", "Scanning..."), tr("Pemindaian dibatasi hingga 4.000 item. Kamu dapat membatalkannya kapan saja.", "The scan is limited to 4,000 items. You can cancel it at any time."))
+        action(tr("Batalkan pemindaian", "Cancel scan"), tr("Hentikan pemeriksaan folder yang sedang berjalan", "Stop the current folder scan")) {
+            fileScanCancelled.set(true)
+            toast(tr("Permintaan pembatalan dikirim.", "Cancellation requested."))
+        }
         Thread {
             var fileCount = 0
             var folderCount = 0
@@ -932,12 +940,12 @@ class MainActivity : Activity() {
                     ?: throw IllegalStateException("Folder unavailable")
                 val queue = java.util.ArrayDeque<Pair<DocumentFile, Int>>()
                 queue.add(root to 0)
-                while (queue.isNotEmpty() && visited < 4000) {
+                while (queue.isNotEmpty() && visited < 4000 && !fileScanCancelled.get()) {
                     val (dir, depth) = queue.removeFirst()
                     if (depth > 10) continue
                     val children = try { dir.listFiles() } catch (_: Exception) { emptyArray() }
                     for (item in children) {
-                        if (visited++ >= 4000) break
+                        if (fileScanCancelled.get() || visited++ >= 4000) break
                         if (item.isDirectory) {
                             folderCount++
                             if (depth < 10) queue.add(item to depth + 1)
