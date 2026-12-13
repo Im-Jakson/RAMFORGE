@@ -141,7 +141,7 @@ class MainActivity : Activity() {
             setTextColor(white)
         })
         shell.addView(TextView(this).apply {
-            text = "ANDROID SYSTEM MANAGER  •  v1.6.4"
+            text = "ANDROID SYSTEM MANAGER  •  v1.6.5"
             textSize = 9f
             letterSpacing = .16f
             setTextColor(accent)
@@ -923,7 +923,16 @@ class MainActivity : Activity() {
         }
         fileScanRunning = true
         fileScanCancelled.set(false)
-        panel(tr("PEMINDAIAN FILE", "FILE SCAN"), tr("Sedang memeriksa...", "Scanning..."), tr("Pemindaian dibatasi hingga 4.000 item. Kamu dapat membatalkannya kapan saja.", "The scan is limited to 4,000 items. You can cancel it at any time."))
+        val scanCard = glassCard()
+        scanCard.addView(label(tr("PROGRES PEMINDAIAN", "SCAN PROGRESS")))
+        val scanCount = valueText("0")
+        scanCard.addView(scanCount)
+        val scanProgress = ProgressBar(this).apply { isIndeterminate = true }
+        scanCard.addView(scanProgress, LinearLayout.LayoutParams(-1, dp(5)).apply { topMargin = dp(8); bottomMargin = dp(8) })
+        val scanDetail = detailText(tr("Item diperiksa · file dan folder", "Items checked · files and folders"))
+        scanCard.addView(scanDetail)
+        content.addView(scanCard, bottomMargin())
+        note(tr("Pemindaian dibatasi hingga 4.000 item. Penghitung diperbarui selama proses; persentase tidak ditampilkan karena jumlah seluruh file belum diketahui.", "The scan is limited to 4,000 items. The counter updates while scanning; no percentage is shown because the total number of files is not known in advance."))
         action(tr("Batalkan pemindaian", "Cancel scan"), tr("Hentikan pemeriksaan folder yang sedang berjalan", "Stop the current folder scan")) {
             fileScanCancelled.set(true)
             toast(tr("Permintaan pembatalan dikirim.", "Cancellation requested."))
@@ -945,7 +954,16 @@ class MainActivity : Activity() {
                     if (depth > 10) continue
                     val children = try { dir.listFiles() } catch (_: Exception) { emptyArray() }
                     for (item in children) {
-                        if (fileScanCancelled.get() || visited++ >= 4000) break
+                        if (fileScanCancelled.get() || visited >= 4000) break
+                        visited++
+                        if (visited % 40 == 0) {
+                            handler.post {
+                                if (fileScanRunning) {
+                                    scanCount.text = visited.toString()
+                                    scanDetail.text = "$fileCount " + tr("file ·", "files ·") + " $folderCount " + tr("folder diperiksa", "folders checked")
+                                }
+                            }
+                        }
                         if (item.isDirectory) {
                             folderCount++
                             if (depth < 10) queue.add(item to depth + 1)
