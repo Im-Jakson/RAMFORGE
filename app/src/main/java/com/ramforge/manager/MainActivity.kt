@@ -15,6 +15,9 @@ import android.graphics.Color
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.Path
+import android.graphics.LinearGradient
+import android.graphics.Shader
 import android.content.Context
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -54,8 +57,8 @@ class MainActivity : Activity() {
     private lateinit var ramProgress: ProgressBar
     private val handler = Handler(Looper.getMainLooper())
     private val bg = Color.rgb(9, 13, 22)
-    private val glass = Color.argb(158, 28, 36, 51)
-    private val glassSoft = Color.argb(132, 36, 47, 64)
+    private val glass = Color.argb(126, 28, 36, 51)
+    private val glassSoft = Color.argb(108, 36, 47, 64)
     private val accent = Color.rgb(133, 213, 224)
     private val white = Color.rgb(245, 247, 250)
     private var currentPage = "Home"
@@ -131,10 +134,7 @@ class MainActivity : Activity() {
         val shell = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(22), dp(16), dp(10))
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(16, 24, 38), Color.rgb(9, 13, 22), Color.rgb(25, 30, 43))
-            )
+            background = Color.TRANSPARENT
         }
         shell.addView(TextView(this).apply {
             text = "RAMFORGE"
@@ -162,6 +162,7 @@ class MainActivity : Activity() {
         shell.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         shell.addView(buildFloatingNav())
         val root = FrameLayout(this)
+        root.addView(ScenicBackgroundView(this), FrameLayout.LayoutParams(-1, -1))
         root.addView(shell, FrameLayout.LayoutParams(-1, -1))
         root.addView(buildActionRail(), FrameLayout.LayoutParams(dp(68), -2, Gravity.END or Gravity.CENTER_VERTICAL).apply {
             marginEnd = dp(6)
@@ -347,7 +348,7 @@ class MainActivity : Activity() {
         brand.addView(ImageView(this).apply {
             setImageResource(R.drawable.ic_ramforge)
             scaleType = ImageView.ScaleType.FIT_CENTER
-        }, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(9) })
+        }, LinearLayout.LayoutParams(dp(58), dp(58)).apply { marginEnd = dp(9) })
         val brandText = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         brandText.addView(TextView(this).apply {
             text = "RAMFORGE"
@@ -490,8 +491,19 @@ class MainActivity : Activity() {
         val storageUsed = (storageTotal - storageFree).coerceAtLeast(0L)
         val storageCard = miniCard(tr("PENYIMPANAN", "STORAGE"), formatBytes(storageUsed), tr("Terpakai · ", "Used · ") + formatBytes(storageTotal), "▤")
         statRow.addView(storageCard, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(7) })
-        val deviceCard = miniCard(tr("PERANGKAT", "DEVICE"), Build.MANUFACTURER, Build.MODEL, "▣")
-        statRow.addView(deviceCard, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(7) })
+        val batteryIntent = registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val batteryLevel = batteryIntent?.let { intent ->
+            val level = intent.getIntExtra("level", -1)
+            val scale = intent.getIntExtra("scale", -1)
+            if (level >= 0 && scale > 0) (level * 100 / scale) else -1
+        } ?: -1
+        val batteryTemp = batteryIntent?.getIntExtra("temperature", -1) ?: -1
+        val tempText = if (batteryTemp > 0) String.format(Locale.US, "%.1f°C", batteryTemp / 10f) else tr("Tidak tersedia", "Unavailable")
+        val batteryText = if (batteryLevel >= 0) "$batteryLevel%" else tr("Tidak tersedia", "Unavailable")
+        val deviceCard = miniCard(tr("SUHU BATERAI", "BATTERY TEMP"), tempText, tr("Pembacaan sensor baterai", "Battery sensor reading"), "♨")
+        statRow.addView(deviceCard, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(4); marginEnd = dp(4) })
+        val batteryCard = miniCard(tr("BATERAI", "BATTERY"), batteryText, tr("Kapasitas tersisa", "Remaining capacity"), "▰")
+        statRow.addView(batteryCard, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(4) })
         content.addView(statRow, bottomMargin(14))
 
         heading(tr("Rekomendasi", "Recommendations"), tr("Informasi berdasarkan kondisi perangkat saat ini", "Information based on current device status"))
@@ -1275,6 +1287,33 @@ class MainActivity : Activity() {
             setTextColor(Color.LTGRAY)
             setPadding(dp(3), dp(8), dp(3), dp(16))
         })
+    }
+
+    private inner class ScenicBackgroundView(context: Context) : View(context) {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val hill = Path()
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            paint.shader = LinearGradient(0f, 0f, 0f, height.toFloat(), Color.rgb(38, 43, 52), Color.rgb(9, 13, 19), Shader.TileMode.CLAMP)
+            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+            paint.shader = null
+            paint.color = Color.argb(72, 165, 174, 180)
+            hill.reset(); hill.moveTo(0f, height * .56f); hill.cubicTo(width * .24f, height * .48f, width * .34f, height * .62f, width * .55f, height * .54f); hill.cubicTo(width * .76f, height * .45f, width * .86f, height * .58f, width.toFloat(), height * .50f); hill.lineTo(width.toFloat(), height.toFloat()); hill.lineTo(0f, height.toFloat()); hill.close()
+            canvas.drawPath(hill, paint)
+            paint.color = Color.argb(105, 3, 7, 10)
+            hill.reset(); hill.moveTo(0f, height * .68f); hill.cubicTo(width * .22f, height * .57f, width * .40f, height * .72f, width * .60f, height * .64f); hill.cubicTo(width * .80f, height * .57f, width * .91f, height * .70f, width.toFloat(), height * .61f); hill.lineTo(width.toFloat(), height.toFloat()); hill.lineTo(0f, height.toFloat()); hill.close(); canvas.drawPath(hill, paint)
+            paint.color = Color.argb(150, 2, 5, 7)
+            val base = height * .78f
+            for (i in 0..12) {
+                val x = width * i / 12f
+                val h = height * (.08f + ((i * 37) % 9) / 100f)
+                canvas.drawRect(x - width * .008f, base - h * .35f, x + width * .008f, height.toFloat(), paint)
+                val crown = Path().apply { moveTo(x, base - h); lineTo(x - h * .34f, base - h * .32f); lineTo(x - h * .17f, base - h * .36f); lineTo(x - h * .42f, base - h * .05f); lineTo(x + h * .42f, base - h * .05f); lineTo(x + h * .17f, base - h * .36f); lineTo(x + h * .34f, base - h * .32f); close() }
+                canvas.drawPath(crown, paint)
+            }
+            paint.color = Color.argb(35, 230, 238, 245)
+            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+        }
     }
 
     private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
