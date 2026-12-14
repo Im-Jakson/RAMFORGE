@@ -34,6 +34,7 @@ import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.ScrollView
@@ -53,8 +54,8 @@ class MainActivity : Activity() {
     private lateinit var ramProgress: ProgressBar
     private val handler = Handler(Looper.getMainLooper())
     private val bg = Color.rgb(9, 13, 22)
-    private val glass = Color.argb(218, 28, 36, 51)
-    private val glassSoft = Color.argb(190, 36, 47, 64)
+    private val glass = Color.argb(158, 28, 36, 51)
+    private val glassSoft = Color.argb(132, 36, 47, 64)
     private val accent = Color.rgb(133, 213, 224)
     private val white = Color.rgb(245, 247, 250)
     private var currentPage = "Home"
@@ -149,7 +150,10 @@ class MainActivity : Activity() {
             setTextColor(accent)
             setPadding(0, dp(2), 0, dp(14))
         })
-        val scroll = ScrollView(this).apply { clipToPadding = false }
+        val scroll = ScrollView(this).apply {
+            clipToPadding = false
+            setPadding(0, 0, dp(74), 0)
+        }
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(0, 0, 0, dp(14))
@@ -157,7 +161,13 @@ class MainActivity : Activity() {
         scroll.addView(content)
         shell.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         shell.addView(buildFloatingNav())
-        setContentView(shell)
+        val root = FrameLayout(this)
+        root.addView(shell, FrameLayout.LayoutParams(-1, -1))
+        root.addView(buildActionRail(), FrameLayout.LayoutParams(dp(68), -2, Gravity.END or Gravity.CENTER_VERTICAL).apply {
+            marginEnd = dp(6)
+            bottomMargin = dp(76)
+        })
+        setContentView(root)
         ViewCompat.setOnApplyWindowInsetsListener(shell) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             view.setPadding(dp(16), dp(22) + bars.top, dp(16), dp(10) + bars.bottom)
@@ -247,6 +257,50 @@ class MainActivity : Activity() {
         return navBar
     }
 
+    private fun buildActionRail(): View {
+        val rail = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(4), dp(7), dp(4), dp(7))
+            background = rounded(Color.argb(115, 12, 18, 30), 30)
+            elevation = dp(12).toFloat()
+        }
+        val actions = listOf(
+            Triple("▦", tr("Menu", "Menu")) { renderHome() },
+            Triple("🚀", tr("Optimasi", "Review")) { renderSmartReview() },
+            Triple("✦", tr("Bersihkan", "Storage")) { renderStorage() },
+            Triple("▥", tr("Analisis", "Analyze")) { renderApps() },
+            Triple("⬡", "Shizuku") { renderShizuku() },
+            Triple("•••", tr("Lainnya", "More")) { renderMore() }
+        )
+        actions.forEach { item ->
+            val button = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { item.third() }
+            }
+            button.addView(TextView(this).apply {
+                text = item.first
+                textSize = 20f
+                gravity = Gravity.CENTER
+                setTextColor(accent)
+                background = rounded(Color.argb(145, 35, 47, 67), 28)
+                elevation = dp(2).toFloat()
+            }, LinearLayout.LayoutParams(dp(42), dp(42)))
+            button.addView(TextView(this).apply {
+                text = item.second
+                textSize = 9f
+                gravity = Gravity.CENTER
+                setTextColor(white)
+                maxLines = 1
+            }, LinearLayout.LayoutParams(-1, dp(17)))
+            rail.addView(button, LinearLayout.LayoutParams(-1, dp(61)))
+        }
+        return rail
+    }
+
     private fun refreshNav() {
         if (!::navBar.isInitialized) return
         navBar.removeAllViews()
@@ -286,19 +340,28 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(4), 0, dp(15))
         }
-        val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        brand.addView(TextView(this).apply {
-            text = "▣  RAMFORGE"
-            textSize = 25f
+        val brand = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        brand.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_ramforge)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+        }, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(9) })
+        val brandText = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        brandText.addView(TextView(this).apply {
+            text = "RAMFORGE"
+            textSize = 24f
             typeface = Typeface.DEFAULT_BOLD
-            letterSpacing = .02f
+            letterSpacing = .045f
             setTextColor(white)
         })
-        brand.addView(TextView(this).apply {
+        brandText.addView(TextView(this).apply {
             text = tr("Android System Manager", "Android System Manager")
             textSize = 11f
             setTextColor(Color.LTGRAY)
         })
+        brand.addView(brandText)
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         val settings = TextView(this).apply {
             text = "⚙"
