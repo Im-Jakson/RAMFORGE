@@ -266,12 +266,12 @@ class MainActivity : Activity() {
             elevation = dp(12).toFloat()
         }
         val actions = listOf(
-            Triple("▦", tr("Menu", "Menu")) { renderHome() },
-            Triple("🚀", tr("Optimasi", "Review")) { renderSmartReview() },
-            Triple("✦", tr("Bersihkan", "Storage")) { renderStorage() },
-            Triple("▥", tr("Analisis", "Analyze")) { renderApps() },
-            Triple("⬡", "Shizuku") { renderShizuku() },
-            Triple("•••", tr("Lainnya", "More")) { renderMore() }
+            Triple("▦", tr("Menu", "Menu"), { renderHome() }),
+            Triple("↗", tr("Optimasi", "Review"), { renderSmartReview() }),
+            Triple("✦", tr("Bersihkan", "Storage"), { renderStorage() }),
+            Triple("▥", tr("Analisis", "Analyze"), { renderApps() }),
+            Triple("⬡", "Shizuku", { renderShizuku() }),
+            Triple("•••", tr("Lainnya", "More"), { renderMore() })
         )
         actions.forEach { item ->
             val button = LinearLayout(this).apply {
