@@ -134,7 +134,7 @@ class MainActivity : Activity() {
         val shell = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(22), dp(16), dp(10))
-            background = Color.TRANSPARENT
+            background = null
         }
         shell.addView(TextView(this).apply {
             text = "RAMFORGE"
